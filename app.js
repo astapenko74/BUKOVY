@@ -8407,6 +8407,15 @@
     document.addEventListener("pointercancel", finish);
   }
 
+  function initGameHomeCardPress() {
+    document.addEventListener("pointerdown", (event) => {
+      if (event.button != null && event.button !== 0) return;
+      const card = event.target.closest(".game-home-card");
+      if (!card) return;
+      armRaffleCardPress(card, event.pointerId);
+    });
+  }
+
   function initRaffleCardPress() {
     document.addEventListener("pointerdown", (event) => {
       if (event.button != null && event.button !== 0) return;
@@ -10882,6 +10891,8 @@
       return;
     }
 
+    if (document.getElementById("game-main")?.hidden) return;
+
     if (key === "ENTER") onKey("✓");
     else if (key === "BACKSPACE") onKey("⌫");
     else if (/^[А-ЯЁ]$/.test(key)) onKey(key);
@@ -10963,6 +10974,7 @@
   syncActivePrizePosition();
   initRaffleCarousel();
   initRaffleCardPress();
+  initGameHomeCardPress();
   initResultSheet();
   initTaskSheet();
   initRaffleBuySheet();

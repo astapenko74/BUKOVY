@@ -7,7 +7,7 @@
       content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover"
     />
     <title>5 букв</title>
-    <link rel="stylesheet" href="styles.css?v=331" />
+    <link rel="stylesheet" href="styles.css?v=343" />
   </head>
   <body>
     <div class="viewport-gate" id="viewport-gate">
@@ -16,19 +16,15 @@
 
     <div class="game-frame" id="game-frame">
       <div class="app">
+        <img
+          class="game-home__pattern"
+          src="assets/home-pattern.svg"
+          alt=""
+          draggable="false"
+        />
         <header class="header">
-          <img
-            class="status-bar-image"
-            src="assets/status-bar-1.png"
-            alt=""
-            width="375"
-            height="68"
-          />
-
-          <button class="close-btn" type="button">Закрыть</button>
-
           <div class="nav-row">
-            <img class="logo" src="assets/logo 6.0.png" alt="5 букв" height="26" />
+            <button class="close-btn" type="button">Закрыть</button>
 
             <div class="nav-row__badges">
               <button class="energy-badge" type="button">
@@ -359,7 +355,82 @@
 
         <div class="app-content">
           <div class="app-screen" id="game-screen">
-            <main class="main" id="game-main">
+            <section class="game-home" id="game-home" aria-label="Главная">
+              <div class="game-home__hero">
+                <img
+                  class="game-home__logo"
+                  src="assets/home-logo.png"
+                  alt="5 букв"
+                  width="1715"
+                  height="547"
+                  draggable="false"
+                />
+              </div>
+              <button class="game-home-card game-home-day" type="button">
+                <img
+                  class="game-home-day__glow"
+                  src="assets/home-day-glow.svg"
+                  alt=""
+                  draggable="false"
+                />
+                <span class="game-home-day__head">
+                  <span class="game-home-day__copy">
+                    <span class="game-home-day__title">Слово дня</span>
+                    <span class="game-home-day__subtitle">Каждый день новое</span>
+                  </span>
+                  <span class="game-home-day__calendar" aria-hidden="true">
+                    <img src="assets/home-calendar.svg" alt="" width="56" height="60" draggable="false" />
+                    <span class="game-home-day__date">17</span>
+                    <span class="game-home-day__month">НОЯ</span>
+                  </span>
+                </span>
+                <span class="game-home-day__progress">
+                  <span class="game-home-day__track" aria-hidden="true"></span>
+                  <span class="game-home-day__step game-home-day__step--start">
+                    <span class="game-home-day__count">17</span>
+                  </span>
+                  <span class="game-home-day__step">
+                    <img src="assets/home-chest-open.png" alt="" draggable="false" />
+                    <span class="game-home-day__goal">5</span>
+                  </span>
+                  <span class="game-home-day__step">
+                    <img src="assets/home-chest-open.png" alt="" draggable="false" />
+                    <span class="game-home-day__goal">10</span>
+                  </span>
+                  <span class="game-home-day__step">
+                    <img src="assets/home-chest-closed.png" alt="" draggable="false" />
+                    <span class="game-home-day__goal">20</span>
+                  </span>
+                  <span class="game-home-day__step">
+                    <img src="assets/home-chest-closed.png" alt="" draggable="false" />
+                    <span class="game-home-day__goal">30</span>
+                  </span>
+                </span>
+              </button>
+              <div class="game-home__modes">
+                <button class="game-home-card game-home-mode game-home-mode--chain" type="button">
+                  <img
+                    class="game-home-mode__art"
+                    src="assets/home-chain-bg.png"
+                    alt=""
+                    draggable="false"
+                  />
+                  <span class="game-home-mode__title">Цепочка<br />слов</span>
+                  <span class="game-home-mode__pill">Скоро</span>
+                </button>
+                <button class="game-home-card game-home-mode game-home-mode--pass" type="button">
+                  <img
+                    class="game-home-mode__art"
+                    src="assets/home-pass-bg.png"
+                    alt=""
+                    draggable="false"
+                  />
+                  <span class="game-home-mode__title">Прохожде<span class="game-home-mode__break"><br /></span>ние</span>
+                  <span class="game-home-mode__pill">118 уровень</span>
+                </button>
+              </div>
+            </section>
+            <main class="main" id="game-main" hidden>
               <div class="main__fade" aria-hidden="true"></div>
               <div class="confetti" id="confetti" aria-hidden="true"></div>
 
@@ -1197,6 +1268,42 @@
         <nav class="tab-bar" aria-label="Навигация">
           <div class="tab-bar__separator"></div>
           <div class="tab-bar__items">
+            <button class="tab" type="button" data-tab="prizes">
+              <span class="tab__icon">
+                <svg class="tab__icon-svg" width="28" height="28" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+                  <mask id="tab-icon-prizes-mask" style="mask-type:alpha" maskUnits="userSpaceOnUse" x="2" y="2" width="24" height="24">
+                    <path d="M2.33398 8.16699V12.8337H25.6673V8.16699H2.33398Z" fill="black"/>
+                    <path opacity="0.7" fill-rule="evenodd" clip-rule="evenodd" d="M8.27273 2.3335H7V4.66683C7 6.59983 8.567 8.16683 10.5 8.16683H14H17.5C19.433 8.16683 21 6.59983 21 4.66683V2.3335H17.5C15.567 2.3335 14 3.9005 14 5.8335C14 3.9005 12.433 2.3335 10.5 2.3335H8.27273Z" fill="black"/>
+                    <path opacity="0.8" fill-rule="evenodd" clip-rule="evenodd" d="M11.6667 12.8335H3.5V25.6668H11.6667V12.8335ZM16.3333 12.8335V22.1668C16.3333 24.0998 14.7663 25.6668 12.8333 25.6668H19.8333C22.4107 25.6668 24.5 23.5775 24.5 21.0002V12.8335H16.3333Z" fill="black"/>
+                    <path opacity="0.3" d="M16.334 12.8335H11.6673V25.6668H12.834C14.767 25.6668 16.334 24.0998 16.334 22.1668V12.8335Z" fill="black"/>
+                  </mask>
+                  <g mask="url(#tab-icon-prizes-mask)">
+                    <path d="M0 0H28V28H0V0Z" fill="currentColor"/>
+                  </g>
+                </svg>
+              </span>
+              <span class="tab__label">Призы</span>
+            </button>
+            <button class="tab" type="button" data-tab="draws">
+              <span class="tab__icon">
+                <svg class="tab__icon-svg" width="28" height="28" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+                  <mask id="tab-icon-draws-mask" style="mask-type:alpha" maskUnits="userSpaceOnUse" x="3" y="6" width="26" height="20">
+                    <path d="M12.4993 6.66699L3.16602 6.66699L3.16602 13.0837C4.77685 13.0837 6.08268 14.3895 6.08268 16.0003C6.08268 17.6112 4.77685 18.917 3.16602 18.917L3.16602 21.8337C3.16602 23.7667 4.73302 25.3337 6.66602 25.3337H12.4993L12.4993 6.66699Z" fill="url(#tab-icon-draws-gradient)"/>
+                    <path d="M12.5 25.3337L28.8333 25.3337L28.8333 18.9164C27.2233 18.9154 25.9185 17.61 25.9185 15.9998C25.9185 14.3895 27.2233 13.0841 28.8333 13.0831V10.167C28.8333 8.234 27.2663 6.66699 25.3333 6.66699L12.5 6.66699L12.5 25.3337Z" fill="black"/>
+                  </mask>
+                  <g mask="url(#tab-icon-draws-mask)">
+                    <path d="M30 30L2 30L2 2L30 2L30 30Z" fill="currentColor"/>
+                  </g>
+                  <defs>
+                    <linearGradient id="tab-icon-draws-gradient" x1="6.08268" y1="25.3337" x2="21.686" y2="8.28273" gradientUnits="userSpaceOnUse">
+                      <stop stop-opacity="0.65"/>
+                      <stop offset="1" stop-opacity="0.4"/>
+                    </linearGradient>
+                  </defs>
+                </svg>
+              </span>
+              <span class="tab__label">Розыгрыши</span>
+            </button>
             <button class="tab tab--active" type="button" data-tab="game">
               <span class="tab__icon">
                 <svg class="tab__icon-svg" width="28" height="28" viewBox="0 0 28 28" fill="none" aria-hidden="true">
@@ -1242,42 +1349,6 @@
                 </svg>
               </span>
               <span class="tab__label">Задания</span>
-            </button>
-            <button class="tab" type="button" data-tab="draws">
-              <span class="tab__icon">
-                <svg class="tab__icon-svg" width="28" height="28" viewBox="0 0 32 32" fill="none" aria-hidden="true">
-                  <mask id="tab-icon-draws-mask" style="mask-type:alpha" maskUnits="userSpaceOnUse" x="3" y="6" width="26" height="20">
-                    <path d="M12.4993 6.66699L3.16602 6.66699L3.16602 13.0837C4.77685 13.0837 6.08268 14.3895 6.08268 16.0003C6.08268 17.6112 4.77685 18.917 3.16602 18.917L3.16602 21.8337C3.16602 23.7667 4.73302 25.3337 6.66602 25.3337H12.4993L12.4993 6.66699Z" fill="url(#tab-icon-draws-gradient)"/>
-                    <path d="M12.5 25.3337L28.8333 25.3337L28.8333 18.9164C27.2233 18.9154 25.9185 17.61 25.9185 15.9998C25.9185 14.3895 27.2233 13.0841 28.8333 13.0831V10.167C28.8333 8.234 27.2663 6.66699 25.3333 6.66699L12.5 6.66699L12.5 25.3337Z" fill="black"/>
-                  </mask>
-                  <g mask="url(#tab-icon-draws-mask)">
-                    <path d="M30 30L2 30L2 2L30 2L30 30Z" fill="currentColor"/>
-                  </g>
-                  <defs>
-                    <linearGradient id="tab-icon-draws-gradient" x1="6.08268" y1="25.3337" x2="21.686" y2="8.28273" gradientUnits="userSpaceOnUse">
-                      <stop stop-opacity="0.65"/>
-                      <stop offset="1" stop-opacity="0.4"/>
-                    </linearGradient>
-                  </defs>
-                </svg>
-              </span>
-              <span class="tab__label">Розыгрыши</span>
-            </button>
-            <button class="tab" type="button" data-tab="prizes">
-              <span class="tab__icon">
-                <svg class="tab__icon-svg" width="28" height="28" viewBox="0 0 28 28" fill="none" aria-hidden="true">
-                  <mask id="tab-icon-prizes-mask" style="mask-type:alpha" maskUnits="userSpaceOnUse" x="2" y="2" width="24" height="24">
-                    <path d="M2.33398 8.16699V12.8337H25.6673V8.16699H2.33398Z" fill="black"/>
-                    <path opacity="0.7" fill-rule="evenodd" clip-rule="evenodd" d="M8.27273 2.3335H7V4.66683C7 6.59983 8.567 8.16683 10.5 8.16683H14H17.5C19.433 8.16683 21 6.59983 21 4.66683V2.3335H17.5C15.567 2.3335 14 3.9005 14 5.8335C14 3.9005 12.433 2.3335 10.5 2.3335H8.27273Z" fill="black"/>
-                    <path opacity="0.8" fill-rule="evenodd" clip-rule="evenodd" d="M11.6667 12.8335H3.5V25.6668H11.6667V12.8335ZM16.3333 12.8335V22.1668C16.3333 24.0998 14.7663 25.6668 12.8333 25.6668H19.8333C22.4107 25.6668 24.5 23.5775 24.5 21.0002V12.8335H16.3333Z" fill="black"/>
-                    <path opacity="0.3" d="M16.334 12.8335H11.6673V25.6668H12.834C14.767 25.6668 16.334 24.0998 16.334 22.1668V12.8335Z" fill="black"/>
-                  </mask>
-                  <g mask="url(#tab-icon-prizes-mask)">
-                    <path d="M0 0H28V28H0V0Z" fill="currentColor"/>
-                  </g>
-                </svg>
-              </span>
-              <span class="tab__label">Призы</span>
             </button>
             <button class="tab" type="button" data-tab="profile">
               <span class="tab__icon">
@@ -1720,20 +1791,10 @@
 
       <div class="onboarding" id="onboarding" hidden aria-hidden="true">
         <header class="header">
-          <img
-            class="status-bar-image"
-            src="assets/status-bar-1.png"
-            alt=""
-            width="375"
-            height="68"
-          />
-
-          <button class="close-btn" id="onboarding-close-btn" type="button">
-            Закрыть
-          </button>
-
           <div class="nav-row">
-            <img class="logo" src="assets/logo 6.0.png" alt="5 букв" height="26" />
+            <button class="close-btn" id="onboarding-close-btn" type="button">
+              Закрыть
+            </button>
 
             <button
               class="onboarding-info-btn"
@@ -2098,6 +2159,6 @@
       </div>
     </div>
 
-    <script src="app.js?v=298"></script>
+    <script src="app.js?v=299"></script
   </body>
 </html>
