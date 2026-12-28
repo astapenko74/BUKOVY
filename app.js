@@ -8511,12 +8511,19 @@
   const dayPageStageEl = document.getElementById("day-page-stage");
   const dayPageFooterEl = document.getElementById("day-page-footer");
   const dayPageCtaEl = document.getElementById("day-page-cta");
+  const dayPageCtaInnerEl = document.getElementById("day-page-cta-inner");
+  const dayPageSubtitleEl = document.getElementById("day-page-subtitle");
   const dayPageSubtitleDateEl = document.getElementById("day-page-subtitle-date");
   const dayPageSubtitleStatusEl = document.getElementById("day-page-subtitle-status");
   const dayBackBtnEl = document.getElementById("day-back-btn");
   const gameHomeDayEl = document.getElementById("game-home-day");
   let dayPageCloseTimer = 0;
   let dayPageSelectedCell = null;
+  let dayPageCtaState = "today";
+  let dayPageCtaFlipped = false;
+  let dayPageCtaFlipTimer = 0;
+  let dayPageCtaPendingState = null;
+  let dayPageSubtitleTimer = 0;
 
   function dayPageCellState(day, outside) {
     if (outside) return "outside";
@@ -8622,7 +8629,7 @@
         const typeAttr = interactive ? ' type="button"' : "";
         const check =
           state === "guessed"
-            ? '<img class="day-page__check" src="assets/day-check.svg" width="20" height="20" alt="" draggable="false" />'
+            ? '<img class="day-page__check" src="assets/day-check.svg" alt="" draggable="false" />'
             : "";
         return (
           "<" +
@@ -8651,32 +8658,118 @@
     document.querySelector(".app")?.classList.toggle("is-day-page-open", open);
   }
 
-  function updateDayPageDetails(cell) {
+  function updateDayPageDetails(cell, animateCta) {
     const day = Number(cell?.dataset.day || DAY_PAGE_TODAY);
     const state = cell?.dataset.state || "today";
 
-    if (dayPageSubtitleDateEl) {
-      dayPageSubtitleDateEl.textContent = day + " ноября";
+    setDayPageSubtitle(day, state, Boolean(animateCta));
+
+    setDayPageCtaState(
+      state === "guessed" ? "history" : state === "missed" ? "missed" : "today",
+      Boolean(animateCta)
+    );
+  }
+
+  function getDayPageSubtitleParts(day, state) {
+    if (state === "guessed") {
+      return { date: day + " ноября", status: "Отгадали", statusClass: "is-guessed" };
     }
-
-    if (dayPageSubtitleStatusEl) {
-      dayPageSubtitleStatusEl.classList.remove("is-guessed", "is-missed");
-      if (state === "guessed") {
-        dayPageSubtitleStatusEl.textContent = "Отгадали";
-        dayPageSubtitleStatusEl.classList.add("is-guessed");
-      } else if (state === "missed") {
-        dayPageSubtitleStatusEl.textContent = "Не отгадали";
-        dayPageSubtitleStatusEl.classList.add("is-missed");
-      } else {
-        dayPageSubtitleStatusEl.textContent = "Можно отгадывать";
-      }
-    }
-
-    if (!dayPageCtaEl) return;
-
-    dayPageCtaEl.classList.toggle("is-history", state === "guessed");
     if (state === "missed") {
-      dayPageCtaEl.innerHTML =
+      return { date: day + " ноября", status: "Не отгадали", statusClass: "is-missed" };
+    }
+    return { date: day + " ноября", status: "Можно отгадывать", statusClass: "" };
+  }
+
+  function fillDayPageSubtitleLine(line, parts, withIds) {
+    if (!line) return;
+    const dateEl = line.querySelector(".day-page__subtitle-date");
+    const statusEl = line.querySelector(".day-page__subtitle-status");
+    if (dateEl) {
+      dateEl.textContent = parts.date;
+      if (withIds) dateEl.id = "day-page-subtitle-date";
+      else dateEl.removeAttribute("id");
+    }
+    if (statusEl) {
+      statusEl.textContent = parts.status;
+      statusEl.classList.remove("is-guessed", "is-missed");
+      if (parts.statusClass) statusEl.classList.add(parts.statusClass);
+      if (withIds) statusEl.id = "day-page-subtitle-status";
+      else statusEl.removeAttribute("id");
+    }
+  }
+
+  function createDayPageSubtitleLine(parts) {
+    const line = document.createElement("span");
+    line.className = "day-page__subtitle-line";
+    const dateEl = document.createElement("span");
+    dateEl.className = "day-page__subtitle-date";
+    const statusEl = document.createElement("span");
+    statusEl.className = "day-page__subtitle-status";
+    line.append(dateEl, document.createTextNode(" "), statusEl);
+    fillDayPageSubtitleLine(line, parts, false);
+    return line;
+  }
+
+  function setDayPageSubtitle(day, state, animate) {
+    if (!dayPageSubtitleEl) return;
+
+    const parts = getDayPageSubtitleParts(day, state);
+    const current = dayPageSubtitleEl.querySelector(".day-page__subtitle-line:not(.is-leaving)");
+    const nextKey = parts.date + " " + parts.status;
+    const currentKey = current
+      ? (current.querySelector(".day-page__subtitle-date")?.textContent || "") +
+        " " +
+        (current.querySelector(".day-page__subtitle-status")?.textContent || "")
+      : "";
+
+    window.clearTimeout(dayPageSubtitleTimer);
+    dayPageSubtitleEl.querySelectorAll(".day-page__subtitle-line.is-leaving").forEach((line) => {
+      line.remove();
+    });
+
+    if (!animate || !current || nextKey === currentKey) {
+      if (current) {
+        current.classList.remove("is-entering", "is-in", "is-leaving");
+        current.style.transition = "none";
+        current.style.transform = "";
+        fillDayPageSubtitleLine(current, parts, true);
+        void current.offsetWidth;
+        current.style.transition = "";
+      }
+      return;
+    }
+
+    const leaving = current;
+    leaving.classList.remove("is-entering", "is-in");
+    leaving.classList.add("is-leaving");
+    fillDayPageSubtitleLine(leaving, {
+      date: leaving.querySelector(".day-page__subtitle-date")?.textContent || "",
+      status: leaving.querySelector(".day-page__subtitle-status")?.textContent || "",
+      statusClass: leaving.querySelector(".day-page__subtitle-status")?.classList.contains("is-guessed")
+        ? "is-guessed"
+        : leaving.querySelector(".day-page__subtitle-status")?.classList.contains("is-missed")
+          ? "is-missed"
+          : "",
+    }, false);
+
+    const entering = createDayPageSubtitleLine(parts);
+    fillDayPageSubtitleLine(entering, parts, true);
+    entering.classList.add("is-entering");
+    dayPageSubtitleEl.appendChild(entering);
+    void entering.offsetWidth;
+    entering.classList.add("is-in");
+
+    dayPageSubtitleTimer = window.setTimeout(() => {
+      leaving.remove();
+      entering.classList.remove("is-entering", "is-in");
+    }, 300);
+  }
+
+  function renderDayPageCtaFace(face, state) {
+    if (!face) return;
+    face.classList.toggle("is-history", state === "history");
+    if (state === "missed") {
+      face.innerHTML =
         '<span class="day-page__cta-text">Отгадать за 200</span>' +
         '<img class="day-page__cta-icon" src="' +
         RAFFLE_TOKEN_SRC +
@@ -8684,10 +8777,50 @@
       return;
     }
 
-    dayPageCtaEl.innerHTML =
+    face.innerHTML =
       '<span class="day-page__cta-text">' +
-      (state === "guessed" ? "История игры" : "Отгадать слово дня") +
+      (state === "history" ? "История игры" : "Отгадать слово дня") +
       "</span>";
+  }
+
+  function setDayPageCtaState(nextState, animate) {
+    const front = dayPageCtaInnerEl?.querySelector(".day-page__cta-front");
+    const back = dayPageCtaInnerEl?.querySelector(".day-page__cta-back");
+    if (!dayPageCtaInnerEl || !front || !back) return;
+
+    if (!animate) {
+      window.clearTimeout(dayPageCtaFlipTimer);
+      dayPageCtaInnerEl.classList.remove("is-flipped");
+      dayPageCtaInnerEl.dataset.flipping = "false";
+      dayPageCtaFlipped = false;
+      dayPageCtaPendingState = null;
+      dayPageCtaState = nextState;
+      renderDayPageCtaFace(front, nextState);
+      renderDayPageCtaFace(back, nextState);
+      return;
+    }
+
+    if (nextState === dayPageCtaState) return;
+
+    if (dayPageCtaInnerEl.dataset.flipping === "true") {
+      dayPageCtaPendingState = nextState;
+      return;
+    }
+
+    renderDayPageCtaFace(dayPageCtaFlipped ? front : back, nextState);
+    dayPageCtaState = nextState;
+    dayPageCtaFlipped = !dayPageCtaFlipped;
+    dayPageCtaInnerEl.dataset.flipping = "true";
+    dayPageCtaInnerEl.classList.toggle("is-flipped", dayPageCtaFlipped);
+    window.clearTimeout(dayPageCtaFlipTimer);
+    dayPageCtaFlipTimer = window.setTimeout(() => {
+      dayPageCtaInnerEl.dataset.flipping = "false";
+      const pending = dayPageCtaPendingState;
+      dayPageCtaPendingState = null;
+      if (pending && pending !== dayPageCtaState) {
+        setDayPageCtaState(pending, true);
+      }
+    }, FLIP_DURATION_MS);
   }
 
   function selectLastAvailableDayPageCell() {
@@ -8773,11 +8906,25 @@
       closeDayPage();
     });
 
+    dayPageCtaEl?.addEventListener("pointerdown", (event) => {
+      if (event.button != null && event.button !== 0) return;
+      dayPageCtaEl.classList.add("is-pressed");
+    });
+
+    const clearCtaPressed = () => {
+      dayPageCtaEl?.classList.remove("is-pressed");
+    };
+
+    dayPageCtaEl?.addEventListener("pointerup", clearCtaPressed);
+    dayPageCtaEl?.addEventListener("pointercancel", clearCtaPressed);
+    dayPageCtaEl?.addEventListener("pointerleave", clearCtaPressed);
+
     dayPageGridEl.addEventListener("pointerdown", (event) => {
       if (event.button != null && event.button !== 0) return;
       const cell = event.target.closest(".day-page__cell");
       if (!cell || cell.tagName !== "BUTTON") return;
       cell.classList.add("is-pressed");
+      triggerHaptic(HAPTIC_SELECTION_MS);
     });
 
     const clearPressed = () => {
@@ -8796,7 +8943,7 @@
       dayPageSelectedCell?.classList.remove("is-selected");
       cell.classList.add("is-selected");
       dayPageSelectedCell = cell;
-      updateDayPageDetails(cell);
+      updateDayPageDetails(cell, true);
     });
 
     window.addEventListener("resize", layoutDayPageCalendar);

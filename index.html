@@ -10,7 +10,7 @@
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <title>5 букв</title>
-    <link rel="stylesheet" href="styles.css?v=363" />
+    <link rel="stylesheet" href="styles.css?v=370" />
   </head>
   <body>
     <div class="viewport-gate" id="viewport-gate">
@@ -1414,9 +1414,11 @@
                 </span>
               </div>
             </div>
-            <p class="day-page__subtitle">
-              <span class="day-page__subtitle-date" id="day-page-subtitle-date">17 ноября</span>
-              <span class="day-page__subtitle-status" id="day-page-subtitle-status">Можно отгадывать</span>
+            <p class="day-page__subtitle" id="day-page-subtitle">
+              <span class="day-page__subtitle-line">
+                <span class="day-page__subtitle-date" id="day-page-subtitle-date">17 ноября</span>
+                <span class="day-page__subtitle-status" id="day-page-subtitle-status">Можно отгадывать</span>
+              </span>
             </p>
           </div>
           <div class="day-page__stage" id="day-page-stage">
@@ -1425,7 +1427,14 @@
             </div>
             <div class="day-page__footer" id="day-page-footer">
             <div class="day-page__cta" id="day-page-cta">
-              <span class="day-page__cta-text">Отгадать слово дня</span>
+              <div class="day-page__cta-inner" id="day-page-cta-inner">
+                <div class="day-page__cta-face day-page__cta-front">
+                  <span class="day-page__cta-text">Отгадать слово дня</span>
+                </div>
+                <div class="day-page__cta-face day-page__cta-back">
+                  <span class="day-page__cta-text">Отгадать слово дня</span>
+                </div>
+              </div>
             </div>
             <div class="day-page__rewards">
               <span class="day-page__help" aria-hidden="true">
@@ -2267,6 +2276,6 @@
       </div>
     </div>
 
-    <script src="app.js?v=309"></script
+    <script src="app.js?v=314"></script
   </body>
 </html>
