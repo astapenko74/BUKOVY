@@ -304,9 +304,55 @@ button {
   z-index: 0;
   width: 100%;
   height: auto;
+  aspect-ratio: 375 / 811;
+  overflow: hidden;
   pointer-events: none;
   user-select: none;
-  -webkit-user-drag: none;
+  background: #1c1c1e;
+}
+
+.game-home__pattern-cell {
+  position: absolute;
+  width: 16.16%;
+  aspect-ratio: 1;
+  perspective: 800px;
+  perspective-origin: center center;
+}
+
+.game-home__pattern-inner {
+  width: 100%;
+  height: 100%;
+  position: relative;
+  transform-style: preserve-3d;
+  transform-origin: center center;
+  transition: transform 0.75s cubic-bezier(0.4, 0, 0.15, 1);
+}
+
+.game-home__pattern-inner.is-flipped {
+  transform: rotateY(180deg);
+}
+
+.game-home__pattern-face {
+  position: absolute;
+  inset: 0;
+  border-radius: 13.201%;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.game-home__pattern-face--front {
+  background: #232325;
+}
+
+.game-home__pattern-face--back {
+  background: #1c1c1e;
+  transform: rotateY(180deg);
+}
+
+.game-home__pattern-fade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to bottom, rgba(28, 28, 30, 0) 0%, #1c1c1e 55%);
 }
 
 .app:has(#game-screen[hidden]) > .game-home__pattern {

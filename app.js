@@ -8432,6 +8432,67 @@
     document.addEventListener("pointercancel", finish);
   }
 
+  function initGameHomePatternFlip() {
+    const pattern = document.querySelector(".game-home__pattern");
+    if (!pattern) return;
+
+    const cols = 5;
+    const rows = 11;
+    const origin = 12;
+    const step = 72.6;
+    const viewW = 375;
+    const viewH = 811;
+    const intervalMs = 4000;
+    const inners = [];
+
+    for (let row = 0; row < rows; row += 1) {
+      for (let col = 0; col < cols; col += 1) {
+        const cell = document.createElement("div");
+        cell.className = "game-home__pattern-cell";
+        cell.style.left = `${((origin + col * step) / viewW) * 100}%`;
+        cell.style.top = `${((origin + row * step) / viewH) * 100}%`;
+
+        const inner = document.createElement("div");
+        inner.className = "game-home__pattern-inner";
+
+        const front = document.createElement("div");
+        front.className = "game-home__pattern-face game-home__pattern-face--front";
+        const back = document.createElement("div");
+        back.className = "game-home__pattern-face game-home__pattern-face--back";
+
+        inner.append(front, back);
+        cell.append(inner);
+        pattern.append(cell);
+        inners.push(inner);
+      }
+    }
+
+    const fade = document.createElement("div");
+    fade.className = "game-home__pattern-fade";
+    pattern.append(fade);
+
+    const diagonalCount = rows + cols - 1;
+    const staggerMs =
+      diagonalCount > 1 ? (intervalMs - FLIP_DURATION_MS) / (diagonalCount - 1) : 0;
+    let flipped = false;
+
+    const runWave = () => {
+      flipped = !flipped;
+      inners.forEach((inner, index) => {
+        const row = Math.floor(index / cols);
+        const col = index % cols;
+        window.setTimeout(() => {
+          inner.classList.toggle("is-flipped", flipped);
+        }, (row + col) * staggerMs);
+      });
+    };
+
+    window.setTimeout(() => {
+      runWave();
+      window.setInterval(runWave, intervalMs);
+    }, intervalMs);
+  }
+
   function initGameHomeCardPress() {
     document.addEventListener("pointerdown", (event) => {
       if (event.button != null && event.button !== 0) return;
@@ -10999,6 +11060,7 @@
   syncActivePrizePosition();
   initRaffleCarousel();
   initRaffleCardPress();
+  initGameHomePatternFlip();
   initGameHomeCardPress();
   initResultSheet();
   initTaskSheet();
