@@ -10,7 +10,7 @@
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <title>5 букв</title>
-    <link rel="stylesheet" href="styles.css?v=354" />
+    <link rel="stylesheet" href="styles.css?v=363" />
   </head>
   <body>
     <div class="viewport-gate" id="viewport-gate">
@@ -364,7 +364,7 @@
                   draggable="false"
                 />
               </div>
-              <button class="game-home-card game-home-day" type="button">
+              <button class="game-home-card game-home-day" id="game-home-day" type="button">
                 <img
                   class="game-home-day__glow"
                   src="assets/home-day-glow.svg"
@@ -388,9 +388,9 @@
                   </span>
                   <span class="game-home-day__step game-home-day__step--start">
                     <img src="assets/home-progress-start.svg" alt="" width="44" height="34" draggable="false" />
-                    <span class="game-home-day__count">17<svg viewBox="0 0 20 16" width="20" height="16" aria-hidden="true">
-                        <text x="0" y="13" font-family="SF Pro Text, -apple-system, BlinkMacSystemFont, sans-serif" font-size="13" font-weight="700" fill="none" stroke="#2C2C2E" stroke-width="3" stroke-linejoin="round">17</text>
-                        <text x="0" y="13" font-family="SF Pro Text, -apple-system, BlinkMacSystemFont, sans-serif" font-size="13" font-weight="700" fill="#FFFFFF">17</text>
+                    <span class="game-home-day__count">14<svg viewBox="0 0 20 16" width="20" height="16" aria-hidden="true">
+                        <text x="0" y="13" font-family="SF Pro Text, -apple-system, BlinkMacSystemFont, sans-serif" font-size="13" font-weight="700" fill="none" stroke="#2C2C2E" stroke-width="3" stroke-linejoin="round">14</text>
+                        <text x="0" y="13" font-family="SF Pro Text, -apple-system, BlinkMacSystemFont, sans-serif" font-size="13" font-weight="700" fill="#FFFFFF">14</text>
                       </svg>
                     </span>
                   </span>
@@ -1396,6 +1396,93 @@
           <div class="home-indicator" aria-hidden="true"></div>
         </nav>
 
+        <section class="day-page" id="day-page" hidden aria-hidden="true" aria-label="Слово дня">
+          <div class="nav-row day-page__nav">
+            <button class="day-back-btn" id="day-back-btn" type="button" aria-label="Назад">
+              <img src="assets/day-back.svg" width="12" height="24" alt="" draggable="false" />
+            </button>
+          </div>
+          <div class="day-page__head">
+            <div class="day-page__month-row">
+              <h1 class="day-page__title">Ноябрь 2026</h1>
+              <div class="day-page__month-nav" aria-hidden="true">
+                <span class="day-page__month-btn">
+                  <img src="assets/day-chevron-left.svg" width="16" height="16" alt="" draggable="false" />
+                </span>
+                <span class="day-page__month-btn">
+                  <img src="assets/day-chevron-right.svg" width="16" height="16" alt="" draggable="false" />
+                </span>
+              </div>
+            </div>
+            <p class="day-page__subtitle">
+              <span class="day-page__subtitle-date" id="day-page-subtitle-date">17 ноября</span>
+              <span class="day-page__subtitle-status" id="day-page-subtitle-status">Можно отгадывать</span>
+            </p>
+          </div>
+          <div class="day-page__stage" id="day-page-stage">
+            <div class="day-page__calendar" id="day-page-calendar">
+              <div class="day-page__grid" id="day-page-grid"></div>
+            </div>
+            <div class="day-page__footer" id="day-page-footer">
+            <div class="day-page__cta" id="day-page-cta">
+              <span class="day-page__cta-text">Отгадать слово дня</span>
+            </div>
+            <div class="day-page__rewards">
+              <span class="day-page__help" aria-hidden="true">
+                <img src="assets/day-tooltip-icon.svg" width="12" height="12" alt="" draggable="false" />
+              </span>
+              <h2 class="day-page__rewards-title">Награды ноября</h2>
+              <p class="day-page__rewards-subtitle">14 из 30 слов дня отгадано</p>
+              <span class="game-home-day__progress">
+                <span class="game-home-day__track" aria-hidden="true">
+                  <span class="game-home-day__fill"></span>
+                </span>
+                <span class="game-home-day__step game-home-day__step--start">
+                  <img src="assets/home-progress-start.svg" alt="" width="44" height="34" draggable="false" />
+                  <span class="game-home-day__count">14<svg viewBox="0 0 20 16" width="20" height="16" aria-hidden="true">
+                      <text x="0" y="13" font-family="SF Pro Text, -apple-system, BlinkMacSystemFont, sans-serif" font-size="13" font-weight="700" fill="none" stroke="#2C2C2E" stroke-width="3" stroke-linejoin="round">14</text>
+                      <text x="0" y="13" font-family="SF Pro Text, -apple-system, BlinkMacSystemFont, sans-serif" font-size="13" font-weight="700" fill="#FFFFFF">14</text>
+                    </svg>
+                  </span>
+                </span>
+                <span class="game-home-day__step">
+                  <img src="assets/home-chest-open.png" alt="" draggable="false" />
+                  <span class="game-home-day__goal">5<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+                      <text x="8" y="13" text-anchor="middle" font-family="SF Pro Text, -apple-system, BlinkMacSystemFont, sans-serif" font-size="13" font-weight="700" fill="none" stroke="#2C2C2E" stroke-width="3" stroke-linejoin="round">5</text>
+                      <text x="8" y="13" text-anchor="middle" font-family="SF Pro Text, -apple-system, BlinkMacSystemFont, sans-serif" font-size="13" font-weight="700" fill="#FFFFFF">5</text>
+                    </svg>
+                  </span>
+                </span>
+                <span class="game-home-day__step">
+                  <img src="assets/home-chest-open.png" alt="" draggable="false" />
+                  <span class="game-home-day__goal">10<svg viewBox="0 0 22 16" width="22" height="16" aria-hidden="true">
+                      <text x="11" y="13" text-anchor="middle" font-family="SF Pro Text, -apple-system, BlinkMacSystemFont, sans-serif" font-size="13" font-weight="700" fill="none" stroke="#2C2C2E" stroke-width="3" stroke-linejoin="round">10</text>
+                      <text x="11" y="13" text-anchor="middle" font-family="SF Pro Text, -apple-system, BlinkMacSystemFont, sans-serif" font-size="13" font-weight="700" fill="#FFFFFF">10</text>
+                    </svg>
+                  </span>
+                </span>
+                <span class="game-home-day__step">
+                  <img src="assets/home-chest-closed.png" alt="" draggable="false" />
+                  <span class="game-home-day__goal">20<svg viewBox="0 0 22 16" width="22" height="16" aria-hidden="true">
+                      <text x="11" y="13" text-anchor="middle" font-family="SF Pro Text, -apple-system, BlinkMacSystemFont, sans-serif" font-size="13" font-weight="700" fill="none" stroke="#2C2C2E" stroke-width="3" stroke-linejoin="round">20</text>
+                      <text x="11" y="13" text-anchor="middle" font-family="SF Pro Text, -apple-system, BlinkMacSystemFont, sans-serif" font-size="13" font-weight="700" fill="#FFFFFF">20</text>
+                    </svg>
+                  </span>
+                </span>
+                <span class="game-home-day__step">
+                  <img src="assets/home-chest-closed.png" alt="" draggable="false" />
+                  <span class="game-home-day__goal">30<svg viewBox="0 0 22 16" width="22" height="16" aria-hidden="true">
+                      <text x="11" y="13" text-anchor="middle" font-family="SF Pro Text, -apple-system, BlinkMacSystemFont, sans-serif" font-size="13" font-weight="700" fill="none" stroke="#2C2C2E" stroke-width="3" stroke-linejoin="round">30</text>
+                      <text x="11" y="13" text-anchor="middle" font-family="SF Pro Text, -apple-system, BlinkMacSystemFont, sans-serif" font-size="13" font-weight="700" fill="#FFFFFF">30</text>
+                    </svg>
+                  </span>
+                </span>
+              </span>
+            </div>
+            </div>
+          </div>
+        </section>
+
         <div class="tooltip" id="tooltip" role="status" aria-live="polite"></div>
       </div>
 
@@ -2180,6 +2267,6 @@
       </div>
     </div>
 
-    <script src="app.js?v=304"></script
+    <script src="app.js?v=309"></script
   </body>
 </html>

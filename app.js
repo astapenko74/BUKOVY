@@ -8502,6 +8502,306 @@
     });
   }
 
+  const DAY_PAGE_CLOSE_MS = RESULT_SHEET_CLOSE_MS;
+  const DAY_PAGE_TODAY = 17;
+  const DAY_PAGE_CALENDAR_MIN_HEIGHT = 274;
+  const dayPageEl = document.getElementById("day-page");
+  const dayPageGridEl = document.getElementById("day-page-grid");
+  const dayPageCalendarEl = document.getElementById("day-page-calendar");
+  const dayPageStageEl = document.getElementById("day-page-stage");
+  const dayPageFooterEl = document.getElementById("day-page-footer");
+  const dayPageCtaEl = document.getElementById("day-page-cta");
+  const dayPageSubtitleDateEl = document.getElementById("day-page-subtitle-date");
+  const dayPageSubtitleStatusEl = document.getElementById("day-page-subtitle-status");
+  const dayBackBtnEl = document.getElementById("day-back-btn");
+  const gameHomeDayEl = document.getElementById("game-home-day");
+  let dayPageCloseTimer = 0;
+  let dayPageSelectedCell = null;
+
+  function dayPageCellState(day, outside) {
+    if (outside) return "outside";
+    if (day < DAY_PAGE_TODAY) return day <= 2 ? "missed" : "guessed";
+    if (day === DAY_PAGE_TODAY) return "today";
+    return "future";
+  }
+
+  const DAY_PROGRESS_MAX = 30;
+  const DAY_PROGRESS_MARKS = [0, 5, 10, 20, 30];
+
+  function getDayGuessedCount() {
+    let count = 0;
+    for (let day = 1; day <= DAY_PROGRESS_MAX; day += 1) {
+      if (dayPageCellState(day, false) === "guessed") count += 1;
+    }
+    return count;
+  }
+
+  function setDayProgressCount(progressEl, count) {
+    const countEl = progressEl.querySelector(".game-home-day__count");
+    if (!countEl) return;
+    countEl.childNodes.forEach((node) => {
+      if (node.nodeType === Node.TEXT_NODE) node.textContent = String(count);
+    });
+    countEl.querySelectorAll("text").forEach((node) => {
+      node.textContent = String(count);
+    });
+  }
+
+  function getDayProgressFillWidth(progressEl, guessed) {
+    const track = progressEl.querySelector(".game-home-day__track");
+    const steps = [...progressEl.querySelectorAll(".game-home-day__step")];
+    if (!track || steps.length < DAY_PROGRESS_MARKS.length) return 0;
+
+    const trackRect = track.getBoundingClientRect();
+    if (trackRect.width <= 0) return 0;
+
+    const marks = steps.map((step) => {
+      const rect = step.getBoundingClientRect();
+      return { left: rect.left, right: rect.right };
+    });
+
+    const clamped = Math.max(0, Math.min(DAY_PROGRESS_MAX, guessed));
+    let fillRight = trackRect.left;
+
+    if (clamped >= DAY_PROGRESS_MAX) {
+      fillRight = marks[marks.length - 1].right;
+    } else {
+      let markIndex = 0;
+      for (let index = 1; index < DAY_PROGRESS_MARKS.length; index += 1) {
+        if (clamped >= DAY_PROGRESS_MARKS[index]) markIndex = index;
+      }
+
+      if (clamped === DAY_PROGRESS_MARKS[markIndex]) {
+        fillRight = markIndex === 0 ? trackRect.left : marks[markIndex].right;
+      } else {
+        const from = markIndex === 0 ? trackRect.left : marks[markIndex].right;
+        const to = marks[markIndex + 1].left;
+        const span = DAY_PROGRESS_MARKS[markIndex + 1] - DAY_PROGRESS_MARKS[markIndex];
+        const t = span > 0 ? (clamped - DAY_PROGRESS_MARKS[markIndex]) / span : 0;
+        fillRight = from + (to - from) * t;
+      }
+    }
+
+    return Math.max(0, Math.min(trackRect.width, fillRight - trackRect.left));
+  }
+
+  function updateDayProgressBars() {
+    const guessed = getDayGuessedCount();
+    document.querySelectorAll(".game-home-day__progress").forEach((progressEl) => {
+      setDayProgressCount(progressEl, guessed);
+      const fill = progressEl.querySelector(".game-home-day__fill");
+      if (!fill) return;
+      fill.style.width = getDayProgressFillWidth(progressEl, guessed) + "px";
+    });
+
+    const subtitle = document.querySelector(".day-page__rewards-subtitle");
+    if (subtitle) {
+      subtitle.textContent = guessed + " из 30 слов дня отгадано";
+    }
+  }
+
+  function renderDayPageCalendar() {
+    if (!dayPageGridEl) return;
+
+    const cells = [];
+    for (let day = 30; day <= 31; day += 1) {
+      cells.push({ day, outside: true });
+    }
+    for (let day = 1; day <= 30; day += 1) {
+      cells.push({ day, outside: false });
+    }
+    for (let day = 1; day <= 3; day += 1) {
+      cells.push({ day, outside: true });
+    }
+
+    dayPageGridEl.innerHTML = cells
+      .map(({ day, outside }) => {
+        const state = dayPageCellState(day, outside);
+        const interactive = state === "missed" || state === "guessed" || state === "today";
+        const tag = interactive ? "button" : "div";
+        const typeAttr = interactive ? ' type="button"' : "";
+        const check =
+          state === "guessed"
+            ? '<img class="day-page__check" src="assets/day-check.svg" width="20" height="20" alt="" draggable="false" />'
+            : "";
+        return (
+          "<" +
+          tag +
+          ' class="day-page__cell day-page__cell--' +
+          state +
+          '"' +
+          typeAttr +
+          ' data-day="' +
+          day +
+          '" data-state="' +
+          state +
+          '"><span class="day-page__day">' +
+          day +
+          "</span>" +
+          check +
+          "</" +
+          tag +
+          ">"
+        );
+      })
+      .join("");
+  }
+
+  function setDayPageHeader(open) {
+    document.querySelector(".app")?.classList.toggle("is-day-page-open", open);
+  }
+
+  function updateDayPageDetails(cell) {
+    const day = Number(cell?.dataset.day || DAY_PAGE_TODAY);
+    const state = cell?.dataset.state || "today";
+
+    if (dayPageSubtitleDateEl) {
+      dayPageSubtitleDateEl.textContent = day + " ноября";
+    }
+
+    if (dayPageSubtitleStatusEl) {
+      dayPageSubtitleStatusEl.classList.remove("is-guessed", "is-missed");
+      if (state === "guessed") {
+        dayPageSubtitleStatusEl.textContent = "Отгадали";
+        dayPageSubtitleStatusEl.classList.add("is-guessed");
+      } else if (state === "missed") {
+        dayPageSubtitleStatusEl.textContent = "Не отгадали";
+        dayPageSubtitleStatusEl.classList.add("is-missed");
+      } else {
+        dayPageSubtitleStatusEl.textContent = "Можно отгадывать";
+      }
+    }
+
+    if (!dayPageCtaEl) return;
+
+    dayPageCtaEl.classList.toggle("is-history", state === "guessed");
+    if (state === "missed") {
+      dayPageCtaEl.innerHTML =
+        '<span class="day-page__cta-text">Отгадать за 200</span>' +
+        '<img class="day-page__cta-icon" src="' +
+        RAFFLE_TOKEN_SRC +
+        '" width="24" height="24" alt="" draggable="false" />';
+      return;
+    }
+
+    dayPageCtaEl.innerHTML =
+      '<span class="day-page__cta-text">' +
+      (state === "guessed" ? "История игры" : "Отгадать слово дня") +
+      "</span>";
+  }
+
+  function selectLastAvailableDayPageCell() {
+    const available = [
+      ...(dayPageGridEl?.querySelectorAll(".day-page__cell") || []),
+    ].filter((cell) => cell.tagName === "BUTTON");
+    const cell = available[available.length - 1] || null;
+
+    dayPageSelectedCell?.classList.remove("is-selected");
+    if (cell) cell.classList.add("is-selected");
+    dayPageSelectedCell = cell;
+    updateDayPageDetails(cell);
+  }
+
+  function layoutDayPageCalendar() {
+    if (!dayPageEl || dayPageEl.hidden || !dayPageStageEl || !dayPageFooterEl) return;
+
+    const available = dayPageStageEl.clientHeight - dayPageFooterEl.offsetHeight;
+    const overlay = available < DAY_PAGE_CALENDAR_MIN_HEIGHT;
+    dayPageEl.classList.toggle("is-calendar-min", overlay);
+    dayPageEl.style.setProperty(
+      "--day-page-footer-overlap",
+      overlay ? Math.max(0, DAY_PAGE_CALENDAR_MIN_HEIGHT - available) + "px" : "0px"
+    );
+  }
+
+  function finishDayPageClose() {
+    if (!dayPageEl) return;
+    dayPageEl.classList.remove("is-open", "is-closing", "is-calendar-min");
+    dayPageEl.hidden = true;
+    dayPageEl.setAttribute("aria-hidden", "true");
+    setDayPageHeader(false);
+    dayPageSelectedCell = null;
+    dayPageGridEl?.querySelectorAll(".day-page__cell.is-selected, .day-page__cell.is-pressed").forEach((cell) => {
+      cell.classList.remove("is-selected", "is-pressed");
+    });
+    updateDayPageDetails(null);
+  }
+
+  function openDayPage() {
+    if (!dayPageEl || dayPageEl.classList.contains("is-open")) return;
+
+    window.clearTimeout(dayPageCloseTimer);
+    renderDayPageCalendar();
+    selectLastAvailableDayPageCell();
+    if (dayPageCalendarEl) dayPageCalendarEl.scrollTop = 0;
+    dayPageEl.hidden = false;
+    dayPageEl.classList.remove("is-closing");
+    dayPageEl.setAttribute("aria-hidden", "false");
+    setDayPageHeader(true);
+    layoutDayPageCalendar();
+    updateDayProgressBars();
+
+    requestAnimationFrame(() => {
+      dayPageEl.classList.add("is-open");
+      layoutDayPageCalendar();
+      updateDayProgressBars();
+    });
+  }
+
+  function closeDayPage() {
+    if (!dayPageEl || (!dayPageEl.classList.contains("is-open") && !dayPageEl.classList.contains("is-closing"))) {
+      return;
+    }
+
+    dayPageEl.classList.add("is-closing");
+    dayPageEl.classList.remove("is-open");
+    window.clearTimeout(dayPageCloseTimer);
+    dayPageCloseTimer = window.setTimeout(finishDayPageClose, DAY_PAGE_CLOSE_MS);
+  }
+
+  function initDayPage() {
+    if (!dayPageEl || !dayPageGridEl) return;
+
+    renderDayPageCalendar();
+    updateDayPageDetails(null);
+
+    gameHomeDayEl?.addEventListener("click", () => {
+      openDayPage();
+    });
+
+    dayBackBtnEl?.addEventListener("click", () => {
+      closeDayPage();
+    });
+
+    dayPageGridEl.addEventListener("pointerdown", (event) => {
+      if (event.button != null && event.button !== 0) return;
+      const cell = event.target.closest(".day-page__cell");
+      if (!cell || cell.tagName !== "BUTTON") return;
+      cell.classList.add("is-pressed");
+    });
+
+    const clearPressed = () => {
+      dayPageGridEl.querySelectorAll(".day-page__cell.is-pressed").forEach((cell) => {
+        cell.classList.remove("is-pressed");
+      });
+    };
+
+    dayPageGridEl.addEventListener("pointerup", clearPressed);
+    dayPageGridEl.addEventListener("pointercancel", clearPressed);
+    dayPageGridEl.addEventListener("pointerleave", clearPressed);
+
+    dayPageGridEl.addEventListener("click", (event) => {
+      const cell = event.target.closest(".day-page__cell");
+      if (!cell || cell.tagName !== "BUTTON") return;
+      dayPageSelectedCell?.classList.remove("is-selected");
+      cell.classList.add("is-selected");
+      dayPageSelectedCell = cell;
+      updateDayPageDetails(cell);
+    });
+
+    window.addEventListener("resize", layoutDayPageCalendar);
+  }
+
   function initRaffleCardPress() {
     document.addEventListener("pointerdown", (event) => {
       if (event.button != null && event.button !== 0) return;
@@ -11062,6 +11362,9 @@
   initRaffleCardPress();
   initGameHomePatternFlip();
   initGameHomeCardPress();
+  initDayPage();
+  updateDayProgressBars();
+  window.addEventListener("resize", updateDayProgressBars);
   initResultSheet();
   initTaskSheet();
   initRaffleBuySheet();

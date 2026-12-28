@@ -539,7 +539,7 @@ button {
 
 .game-home-day__fill {
   display: block;
-  width: 67.5%;
+  width: var(--day-progress-fill, 0%);
   height: 100%;
   border-radius: inherit;
   background: #ffffff;
@@ -7364,4 +7364,391 @@ button {
   pointer-events: none;
   user-select: none;
   -webkit-user-drag: none;
+}
+
+/* ——— Слово дня ——— */
+.day-back-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  margin: 10px 0 0;
+  padding: 0;
+}
+
+.day-back-btn img {
+  display: block;
+  width: 12px;
+  height: 24px;
+}
+
+.app.is-day-page-open > .header {
+  z-index: auto;
+  overflow: visible;
+  background: transparent;
+  pointer-events: none;
+}
+
+.app.is-day-page-open > .header .nav-row__badges {
+  position: relative;
+  z-index: 130;
+  pointer-events: auto;
+}
+
+.day-page {
+  position: absolute;
+  inset: 0;
+  z-index: 110;
+  display: flex;
+  flex-direction: column;
+  padding-top: env(safe-area-inset-top, 0px);
+  background: #1c1c1e;
+  overflow: hidden;
+  transform: translateY(100%);
+  transition: transform 500ms cubic-bezier(0.4, 0.1, 0.2, 1);
+  pointer-events: none;
+  visibility: hidden;
+}
+
+.day-page[hidden] {
+  display: none !important;
+}
+
+.day-page.is-open,
+.day-page.is-closing {
+  pointer-events: auto;
+  visibility: visible;
+}
+
+.day-page.is-open:not(.is-closing) {
+  transform: translateY(0);
+}
+
+.day-page.is-closing {
+  transform: translateY(100%);
+  transition: transform 300ms cubic-bezier(0.4, 0, 1, 1);
+}
+
+.day-page__nav {
+  flex-shrink: 0;
+  height: 44px;
+  margin-top: 0;
+}
+
+.day-page__head {
+  flex-shrink: 0;
+  padding: 20px 16px 0;
+}
+
+.day-page__month-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.day-page__title {
+  margin: 0;
+  font-family: "SF Pro Display", -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 34px;
+  color: #ffffff;
+}
+
+.day-page__month-nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  pointer-events: none;
+}
+
+.day-page__month-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 100px;
+  background: #333335;
+}
+
+.day-page__month-btn img {
+  display: block;
+  width: 16px;
+  height: 16px;
+}
+
+.day-page__subtitle {
+  margin: 8px 0 0;
+  font-family: "SF Pro Text", -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 20px;
+  color: #ffffff;
+}
+
+.day-page__subtitle-date {
+  color: #9299a2;
+}
+
+.day-page__subtitle-status.is-guessed {
+  color: #ffdd2d;
+}
+
+.day-page__subtitle-status.is-missed {
+  color: #ff6347;
+}
+
+.day-page__stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  margin-top: 24px;
+}
+
+.day-page__calendar {
+  flex: 1 0 274px;
+  min-height: 274px;
+  padding: 0 16px;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+.day-page__calendar::-webkit-scrollbar {
+  display: none;
+}
+
+.day-page__grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-rows: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+  width: 100%;
+  height: 100%;
+  min-height: 274px;
+}
+
+.day-page__cell {
+  position: relative;
+  display: block;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: none;
+  border-radius: 12px;
+  background: #333335;
+  color: #8e8e93;
+  font-family: "SF Pro Text", -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 20px;
+  text-align: left;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 80ms;
+}
+
+.day-page__day {
+  position: absolute;
+  top: 7px;
+  left: 9px;
+  font-family: "SF Pro Text", -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.day-page__cell--outside {
+  background: #212123;
+  color: rgba(255, 255, 255, 0.18);
+  pointer-events: none;
+}
+
+.day-page__cell--future {
+  background: #333335;
+  color: #8e8e93;
+  pointer-events: none;
+}
+
+.day-page__cell--missed {
+  background: #ff6347;
+  color: #1c1c1e;
+  cursor: pointer;
+}
+
+.day-page__cell--guessed {
+  background: #ffdd2d;
+  color: #1c1c1e;
+  cursor: pointer;
+}
+
+.day-page__cell--today {
+  background: #ffffff;
+  color: #1c1c1e;
+  cursor: pointer;
+}
+
+.day-page__cell.is-selected.day-page__cell--missed,
+.day-page__cell.is-selected.day-page__cell--guessed {
+  box-shadow: inset 0 0 0 2px #ffffff;
+}
+
+.day-page__cell.is-selected.day-page__cell--today {
+  box-shadow: inset 0 0 0 2px #ffdd2d;
+}
+
+.day-page__cell.is-pressed {
+  transform: scale(0.95);
+}
+
+.day-page__check {
+  position: absolute;
+  left: 50%;
+  bottom: 8px;
+  width: 20px;
+  height: 20px;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.day-page__footer {
+  flex-shrink: 0;
+  margin-top: 24px;
+  padding: 0 16px 48px;
+}
+
+.day-page.is-calendar-min .day-page__calendar {
+  flex: 0 0 274px;
+  height: 274px;
+  padding-bottom: var(--day-page-footer-overlap, 0px);
+}
+
+.day-page.is-calendar-min .day-page__footer {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  margin-top: 0;
+}
+
+.day-page__cta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  height: 56px;
+  border-radius: 16px;
+  background-color: #ffdd2d;
+  background-image:
+    url("assets/day-cta-gradient.svg"),
+    repeating-linear-gradient(
+      45deg,
+      rgba(255, 255, 255, 0.16) 0 10px,
+      rgba(255, 196, 0, 0.18) 10px 20px
+    );
+  background-repeat: no-repeat, repeat;
+  background-position: center, 0 0;
+  background-size: 400px 200px, 28.28px 28.28px;
+  animation: day-page-cta-stripes 4s linear infinite;
+  color: #1c1c1e;
+  font-family: "SF Pro Text", -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 22px;
+  letter-spacing: -0.41px;
+  pointer-events: none;
+}
+
+.day-page__cta-text {
+  font-family: "SF Pro Text", -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 17px;
+  font-weight: 500;
+  letter-spacing: -0.41px;
+}
+
+.day-page__cta.is-history {
+  background-color: rgba(255, 255, 255, 0.1);
+  background-image:
+    url("assets/day-cta-gradient-history.svg"),
+    repeating-linear-gradient(
+      45deg,
+      rgba(68, 68, 68, 0.35) 0 10px,
+      rgba(68, 68, 68, 0.12) 10px 20px
+    );
+  color: #ffffff;
+}
+
+@keyframes day-page-cta-stripes {
+  from {
+    background-position: center, 0 0;
+  }
+  to {
+    background-position: center, 28.28px 0;
+  }
+}
+
+.day-page__cta-icon {
+  display: block;
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.day-page__rewards {
+  position: relative;
+  margin-top: 24px;
+  padding: 16px 20px 20px;
+  border-radius: 24px;
+  background: #2c2c2e;
+}
+
+.day-page__help {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 100px;
+  background: rgba(255, 255, 255, 0.1);
+  pointer-events: none;
+}
+
+.day-page__help img {
+  display: block;
+  width: 12px;
+  height: 12px;
+}
+
+.day-page__rewards-title {
+  margin: 0;
+  padding-right: 30px;
+  font-family: "SF Pro Display", -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 24px;
+  color: #ffffff;
+}
+
+.day-page__rewards-subtitle {
+  margin: 8px 0 0;
+  font-family: "SF Pro Text", -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 20px;
+  color: #9299a2;
+}
+
+.day-page__rewards .game-home-day__progress {
+  margin-top: 24px;
 }
