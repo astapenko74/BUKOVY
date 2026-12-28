@@ -8498,6 +8498,7 @@
       if (event.button != null && event.button !== 0) return;
       const card = event.target.closest(".game-home-card");
       if (!card) return;
+      triggerHaptic(HAPTIC_SELECTION_MS);
       armRaffleCardPress(card, event.pointerId);
     });
   }
