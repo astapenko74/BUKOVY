@@ -3551,10 +3551,23 @@
       return;
     }
 
-    const height = Math.round(window.visualViewport?.height ?? window.innerHeight);
+    const visualHeight = Math.round(window.visualViewport?.height ?? window.innerHeight);
+    const layoutHeight = Math.round(window.innerHeight);
+    const bottomInset = readSafeAreaInsetBottom();
+    const height = layoutHeight - visualHeight <= bottomInset + 1 ? layoutHeight : visualHeight;
     document.documentElement.style.setProperty("--app-height", `${height}px`);
     frameEl.style.height = `${height}px`;
     frameEl.style.maxHeight = `${height}px`;
+  }
+
+  function readSafeAreaInsetBottom() {
+    const probe = document.createElement("div");
+    probe.style.cssText =
+      "position:absolute;left:0;bottom:0;visibility:hidden;pointer-events:none;padding-bottom:env(safe-area-inset-bottom, 0px);";
+    document.body.appendChild(probe);
+    const value = parseFloat(getComputedStyle(probe).paddingBottom) || 0;
+    probe.remove();
+    return value;
   }
 
   function preventMobileZoomGestures() {
