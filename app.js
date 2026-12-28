@@ -3553,19 +3553,31 @@
 
     const visualHeight = Math.round(window.visualViewport?.height ?? window.innerHeight);
     const layoutHeight = Math.round(window.innerHeight);
-    const bottomInset = readSafeAreaInsetBottom();
-    const height = layoutHeight - visualHeight <= bottomInset + 1 ? layoutHeight : visualHeight;
+    const bottomInset = readSafeAreaInset("bottom");
+    const topInset = readSafeAreaInset("top");
+    let height = layoutHeight - visualHeight <= bottomInset + 1 ? layoutHeight : visualHeight;
+    const screenHeight = Math.round(
+      window.innerWidth > window.innerHeight
+        ? Math.min(window.screen.width, window.screen.height)
+        : Math.max(window.screen.width, window.screen.height)
+    );
+    const standalone =
+      window.navigator.standalone === true ||
+      window.matchMedia("(display-mode: standalone)").matches;
+    if (standalone || (screenHeight - height > 1 && screenHeight - height <= topInset + 2)) {
+      height = Math.max(height, screenHeight);
+    }
     document.documentElement.style.setProperty("--app-height", `${height}px`);
     frameEl.style.height = `${height}px`;
     frameEl.style.maxHeight = `${height}px`;
   }
 
-  function readSafeAreaInsetBottom() {
+  function readSafeAreaInset(side) {
     const probe = document.createElement("div");
     probe.style.cssText =
-      "position:absolute;left:0;bottom:0;visibility:hidden;pointer-events:none;padding-bottom:env(safe-area-inset-bottom, 0px);";
+      `position:absolute;left:0;${side}:0;visibility:hidden;pointer-events:none;padding-${side}:env(safe-area-inset-${side}, 0px);`;
     document.body.appendChild(probe);
-    const value = parseFloat(getComputedStyle(probe).paddingBottom) || 0;
+    const value = parseFloat(getComputedStyle(probe).getPropertyValue(`padding-${side}`)) || 0;
     probe.remove();
     return value;
   }
