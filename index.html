@@ -10,7 +10,7 @@
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <title>5 букв</title>
-    <link rel="stylesheet" href="styles.css?v=408" />
+    <link rel="stylesheet" href="styles.css?v=415" />
   </head>
   <body>
     <div class="viewport-gate" id="viewport-gate">
@@ -96,6 +96,67 @@
             </div>
             <div class="win-splash__actions win-splash__actions--lose">
               <p class="win-splash__tap-hint">Коснитесь, чтобы продолжить</p>
+            </div>
+          </div>
+          <div
+            class="win-splash__body win-splash__body--day-lose"
+            id="win-splash-body-day-lose"
+            hidden
+          >
+            <div class="win-splash__day-lose-nav">
+              <button class="energy-badge coin-badge" type="button" tabindex="-1">
+                <img
+                  class="energy-badge__icon"
+                  src="assets/badge-coin.png?v=2"
+                  alt=""
+                  width="16"
+                  height="16"
+                />
+                <span class="energy-badge__value" id="win-splash-day-lose-coin-value"
+                  >17 500</span
+                >
+              </button>
+            </div>
+            <div class="win-splash__main">
+              <div class="win-splash__image-area">
+                <img
+                  class="win-splash__image"
+                  src="assets/day-lose-splash.png"
+                  alt=""
+                  width="260"
+                  height="200"
+                />
+              </div>
+              <div class="win-splash__copy">
+                <h2 class="win-splash__title">Не отгадали<br />слово дня</h2>
+                <p class="win-splash__subtitle">
+                  Ничего страшного, с этим словом<br />не справилось 30% игроков
+                </p>
+              </div>
+            </div>
+            <div class="win-splash__actions">
+              <button
+                class="win-splash__day-lose-cta"
+                id="win-splash-day-lose-retry"
+                type="button"
+              >
+                <span>Повторить попытку за 200</span>
+                <img
+                  class="day-page__cta-icon"
+                  src="assets/Монетка активная.png"
+                  width="24"
+                  height="24"
+                  alt=""
+                  draggable="false"
+                />
+              </button>
+              <button
+                class="win-splash__skip"
+                id="win-splash-day-lose-skip"
+                type="button"
+              >
+                Не сейчас
+              </button>
             </div>
           </div>
           <div
@@ -2375,6 +2436,6 @@
       </div>
     </div>
 
-    <script src="app.js?v=364"></script>
+    <script src="app.js?v=372"></script>
   </body>
 </html>

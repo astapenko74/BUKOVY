@@ -7,6 +7,7 @@
   const FLIP_DURATION_MS = 750;
   const DAY_GAME_BOARD_FLIP_STAGGER_MS = 100;
   const DAY_GAME_BOARD_FLIP_MS = 500;
+  const DAY_GAME_RETRY_CLEAR_DELAY_MS = 300;
   const NORMAL_WORD_MS = 1000;
   const WIN_HERO_MS = 800;
   const MINI_UNFLIP_FLIP_MS = 360;
@@ -109,6 +110,18 @@
   const winSplashConfettiEl = document.getElementById("win-splash-confetti");
   const winSplashBodyWinEl = document.getElementById("win-splash-body-win");
   const winSplashBodyLoseEl = document.getElementById("win-splash-body-lose");
+  const winSplashBodyDayLoseEl = document.getElementById(
+    "win-splash-body-day-lose"
+  );
+  const winSplashDayLoseCoinValueEl = document.getElementById(
+    "win-splash-day-lose-coin-value"
+  );
+  const winSplashDayLoseRetryEl = document.getElementById(
+    "win-splash-day-lose-retry"
+  );
+  const winSplashDayLoseSkipEl = document.getElementById(
+    "win-splash-day-lose-skip"
+  );
   const winSplashBodyThematicEl = document.getElementById(
     "win-splash-body-thematic"
   );
@@ -2005,6 +2018,9 @@
     }
     if (winSplashTasksCoinValueEl) {
       winSplashTasksCoinValueEl.textContent = formatCoinBadgeValue(coinBalance);
+    }
+    if (winSplashDayLoseCoinValueEl) {
+      winSplashDayLoseCoinValueEl.textContent = formatCoinBadgeValue(coinBalance);
     }
   }
 
@@ -9845,13 +9861,20 @@
       }
     }
 
+    resetDayGameKeyboard();
+    updateDayGameActionKeys();
+  }
+
+  function resetDayGameKeyboard() {
+    Object.keys(dayGameKeyStates).forEach((letter) => {
+      delete dayGameKeyStates[letter];
+    });
+
     dayGameKbEl?.querySelectorAll(".key").forEach((key) => {
       if (!key.classList.contains("key--action")) {
         key.classList.remove("absent", "present", "correct");
       }
     });
-
-    updateDayGameActionKeys();
   }
 
   function saveDayGameSnapshot() {
@@ -10104,6 +10127,57 @@
     });
   }
 
+  async function playDayGameRetryClearFlip() {
+    if (!dayGameGridEl) return;
+
+    dayGameGridEl.classList.add("is-retry-clear");
+    resetDayGameKeyboard();
+    clearDayGameBoardFlipTimers();
+
+    const diagonalCount = ROWS + COLS - 1;
+    dayGameBoardFlipping = true;
+    updateDayGameActionKeys();
+
+    for (let step = 0; step < diagonalCount; step += 1) {
+      const timer = window.setTimeout(() => {
+        for (let row = 0; row < ROWS; row += 1) {
+          const col = step - row;
+          if (col < 0 || col >= COLS) continue;
+          const cell = dayGameGetCell(row, col);
+          cell?.querySelector(".cell-board-flip")?.classList.remove("is-revealed");
+          const hideTimer = window.setTimeout(() => {
+            cell?.classList.add("is-retry-back-hidden");
+          }, DAY_GAME_BOARD_FLIP_MS / 2);
+          dayGameBoardFlipTimers.push(hideTimer);
+        }
+      }, step * DAY_GAME_BOARD_FLIP_STAGGER_MS);
+      dayGameBoardFlipTimers.push(timer);
+    }
+
+    const totalMs =
+      (diagonalCount - 1) * DAY_GAME_BOARD_FLIP_STAGGER_MS + DAY_GAME_BOARD_FLIP_MS;
+    await new Promise((resolve) => {
+      dayGameBoardFlipWaitTimer = window.setTimeout(() => {
+        dayGameBoardFlipWaitTimer = 0;
+        resolve();
+      }, totalMs);
+    });
+
+    dayGameGridEl.classList.add("is-retry-reset");
+    void dayGameGridEl.offsetWidth;
+    resetDayGameBoard();
+    for (let row = 0; row < ROWS; row += 1) {
+      for (let col = 0; col < COLS; col += 1) {
+        dayGameGetCell(row, col)?.classList.remove("is-retry-back-hidden");
+      }
+    }
+    setDayGameBoardRevealed(true, true);
+    void dayGameGridEl.offsetWidth;
+    dayGameGridEl.classList.remove("is-retry-reset", "is-retry-clear");
+    dayGameBoardFlipping = false;
+    updateDayGameActionKeys();
+  }
+
   function dayGameOnKey(ch) {
     if (!dayGameEl || dayGameEl.hidden || !dayGameEl.classList.contains("is-open")) return;
     if (dayGameOver || dayGameAnimating || dayGameBoardFlipping || dayGameCurRow >= ROWS) return;
@@ -10152,13 +10226,15 @@
       winSplashImageEl.height = 200;
     }
 
+    let retried = false;
     try {
       if (won) await playWinSplashAnimation();
-      else await playLoseSplashAnimation();
+      else retried = await playDayWordLoseSplashAnimation();
       await waitMs(Math.round(WIN_SPLASH_FADE_MS * (1 - WIN_SPLASH_RESULT_AT)));
     } finally {
       dayWordResultSplashActive = false;
       dayGameAnimating = false;
+      isAnimating = false;
       if (winSplashImageEl) {
         winSplashImageEl.src = "assets/Verh.png";
         winSplashImageEl.width = 260;
@@ -10168,6 +10244,10 @@
         winSplashEl.classList.remove("is-day-word-result");
         winSplashEl.style.removeProperty("--win-splash-top");
       }
+    }
+
+    if (retried) {
+      return;
     }
 
     hideDayGameNow();
@@ -11210,6 +11290,7 @@
       "is-day-word-result",
       "win-splash--win",
       "win-splash--lose",
+      "win-splash--day-lose",
       "win-splash--thematic",
       "win-splash--notify",
       "win-splash--tasks",
@@ -11228,6 +11309,7 @@
     if (!winSplashEl) return;
     winSplashEl.classList.toggle("win-splash--win", mode === "win");
     winSplashEl.classList.toggle("win-splash--lose", mode === "lose");
+    winSplashEl.classList.toggle("win-splash--day-lose", mode === "day-lose");
     winSplashEl.classList.toggle("win-splash--thematic", mode === "thematic");
     winSplashEl.classList.toggle("win-splash--notify", mode === "notify");
     winSplashEl.classList.toggle("win-splash--tasks", mode === "tasks");
@@ -11235,6 +11317,7 @@
     winSplashEl.classList.toggle("win-splash--day-claim", mode === "day-claim");
     if (winSplashBodyWinEl) winSplashBodyWinEl.hidden = mode !== "win";
     if (winSplashBodyLoseEl) winSplashBodyLoseEl.hidden = mode !== "lose";
+    if (winSplashBodyDayLoseEl) winSplashBodyDayLoseEl.hidden = mode !== "day-lose";
     if (winSplashBodyThematicEl) {
       winSplashBodyThematicEl.hidden = mode !== "thematic";
     }
@@ -11324,6 +11407,7 @@
     }
     if (winSplashBodyWinEl) winSplashBodyWinEl.hidden = false;
     if (winSplashBodyLoseEl) winSplashBodyLoseEl.hidden = true;
+    if (winSplashBodyDayLoseEl) winSplashBodyDayLoseEl.hidden = true;
     if (winSplashBodyThematicEl) winSplashBodyThematicEl.hidden = true;
     if (winSplashBodyNotifyEl) winSplashBodyNotifyEl.hidden = true;
     if (winSplashBodyTasksEl) winSplashBodyTasksEl.hidden = true;
@@ -12844,6 +12928,133 @@
     } finally {
       detachSkip();
     }
+  }
+
+  async function playDayWordLoseSplashAnimation() {
+    if (!winSplashEl) return false;
+
+    let retried = false;
+    const choiceGate = createSkipGate();
+    const onRetry = () => {
+      if (!buyDayWordRetry(dayGamePlayMonthId, dayGamePlayDay)) return;
+      retried = true;
+      dayCellFlipHold = null;
+      choiceGate.trigger();
+    };
+    const onSkip = () => choiceGate.trigger();
+    const detach = () => {
+      winSplashDayLoseRetryEl?.removeEventListener("click", onRetry);
+      winSplashDayLoseSkipEl?.removeEventListener("click", onSkip);
+    };
+
+    isAnimating = true;
+    updateActionKeys();
+
+    resetWinSplashClasses();
+    positionWinSplash();
+    setWinSplashMode("day-lose");
+    syncCoinBadgeValue();
+    winSplashEl.hidden = false;
+    winSplashEl.setAttribute("aria-hidden", "false");
+
+    winSplashDayLoseRetryEl?.addEventListener("click", onRetry);
+    winSplashDayLoseSkipEl?.addEventListener("click", onSkip);
+
+    const raceChoice = async (ms) => {
+      const result = await Promise.race([
+        waitMs(ms).then(() => "done"),
+        choiceGate.promise,
+      ]);
+      return result === "skip";
+    };
+
+    try {
+      const fadeInPromise = fadeWinSplashIn();
+      if (
+        (await Promise.race([
+          fadeInPromise.then(() => "done"),
+          choiceGate.promise,
+        ])) === "skip"
+      ) {
+        detach();
+        if (retried) {
+          await closeDayWordLoseSplashForRetry();
+          return true;
+        }
+        await finishSplashTowardResult(null);
+        return false;
+      }
+
+      if (await raceChoice(WIN_SPLASH_CONTENT_DELAY_MS)) {
+        detach();
+        if (retried) {
+          await closeDayWordLoseSplashForRetry();
+          return true;
+        }
+        await finishSplashTowardResult(null);
+        return false;
+      }
+
+      requestAnimationFrame(() => {
+        winSplashEl.classList.add("is-content-in");
+      });
+
+      const titleAtMs = Math.round(WIN_SPLASH_CONTENT_MS * WIN_SPLASH_TITLE_AT);
+
+      if (await raceChoice(titleAtMs)) {
+        detach();
+        if (retried) {
+          await closeDayWordLoseSplashForRetry();
+          return true;
+        }
+        await finishSplashTowardResult(null);
+        return false;
+      }
+
+      winSplashEl.classList.add("is-title-in");
+
+      if (await raceChoice(WIN_SPLASH_TITLE_MS)) {
+        detach();
+        if (retried) {
+          await closeDayWordLoseSplashForRetry();
+          return true;
+        }
+        await finishSplashTowardResult(null);
+        return false;
+      }
+
+      await choiceGate.promise;
+      detach();
+
+      if (retried) {
+        await closeDayWordLoseSplashForRetry();
+        return true;
+      }
+
+      winSplashEl.classList.add("is-content-out");
+      await waitMs(getSplashContentOutWaitMs(willShowFollowUpSplash()));
+      await finishSplashTowardResult(null, {
+        contentAlreadyOut: true,
+      });
+      return false;
+    } finally {
+      detach();
+    }
+  }
+
+  async function closeDayWordLoseSplashForRetry() {
+    if (!winSplashEl) return;
+    if (
+      winSplashEl.classList.contains("is-content-in") &&
+      !winSplashEl.classList.contains("is-content-out")
+    ) {
+      winSplashEl.classList.add("is-content-out");
+      await waitMs(getSplashContentOutWaitMs(false));
+    }
+    void fadeWinSplashOut();
+    await waitMs(WIN_SPLASH_FADE_MS);
+    await waitMs(DAY_GAME_RETRY_CLEAR_DELAY_MS);
+    await playDayGameRetryClearFlip();
   }
 
   function playWinHeroAnimation(word) {
