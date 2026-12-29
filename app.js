@@ -143,6 +143,7 @@
   const dayChestSplashChestEl = document.getElementById("day-chest-splash-chest");
   const dayChestSplashStarEl = document.getElementById("day-chest-splash-star");
   const dayChestSplashDotsEl = document.getElementById("day-chest-splash-dots");
+  const dayChestSplashHintEl = document.getElementById("day-chest-splash-hint");
   const dayClaimSplashEnergyEl = document.getElementById(
     "day-claim-splash-energy"
   );
@@ -12718,6 +12719,7 @@
     );
     dayChestSplashStarEl?.classList.remove("is-in");
     dayChestSplashDotsEl?.classList.remove("is-in");
+    dayChestSplashHintEl?.classList.remove("is-in");
     dayChestSplashDotsEl
       ?.querySelectorAll(".day-chest-splash__dot")
       .forEach((dot) => dot.classList.remove("is-filled"));
@@ -12830,6 +12832,7 @@
     dayChestSplashChestEl?.classList.remove("is-in");
     dayChestSplashChestEl?.classList.add("is-ready");
     dayChestSplashDotsEl?.classList.add("is-in");
+    dayChestSplashHintEl?.classList.add("is-in");
     tapsEnabled = true;
     winSplashEl.addEventListener("click", onTap);
     scheduleIdleShake();
