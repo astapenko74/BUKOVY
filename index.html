@@ -10,7 +10,7 @@
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <title>5 букв</title>
-    <link rel="stylesheet" href="styles.css?v=386" />
+    <link rel="stylesheet" href="styles.css?v=408" />
   </head>
   <body>
     <div class="viewport-gate" id="viewport-gate">
@@ -346,6 +346,99 @@
                 type="button"
               >
                 Забрать награду
+              </button>
+            </div>
+          </div>
+          <div
+            class="win-splash__body win-splash__body--day-chest"
+            id="win-splash-body-day-chest"
+            hidden
+          >
+            <div class="win-splash__main">
+              <div class="day-chest-splash__prize" id="day-chest-splash-prize">
+                <img
+                  class="day-chest-splash__star"
+                  id="day-chest-splash-star"
+                  src="assets/Свечение.svg"
+                  alt=""
+                  draggable="false"
+                />
+                <img
+                  class="day-chest-splash__chest"
+                  id="day-chest-splash-chest"
+                  src="assets/home-chest-closed.png?v=4"
+                  alt=""
+                  draggable="false"
+                />
+                <div class="day-chest-splash__dots" id="day-chest-splash-dots" aria-hidden="true">
+                  <span class="day-chest-splash__dot"></span>
+                  <span class="day-chest-splash__dot"></span>
+                  <span class="day-chest-splash__dot"></span>
+                  <span class="day-chest-splash__dot"></span>
+                </div>
+              </div>
+            </div>
+            <div class="day-chest-splash__progress" id="day-chest-splash-progress"></div>
+          </div>
+          <div
+            class="win-splash__body win-splash__body--day-claim"
+            id="win-splash-body-day-claim"
+            hidden
+          >
+            <div class="win-splash__main">
+              <div class="day-claim-splash">
+                <h2 class="day-claim-splash__title">Ваша награда</h2>
+                <div class="day-claim-splash__rewards">
+                  <div class="day-claim-splash__reward">
+                    <img
+                      class="day-claim-splash__light"
+                      src="assets/reward-light-energy.svg"
+                      alt=""
+                      width="164"
+                      height="164"
+                      draggable="false"
+                    />
+                    <img
+                      class="day-claim-splash__image"
+                      id="day-claim-splash-energy"
+                      src="assets/day-reward-energy.png"
+                      alt=""
+                      width="88"
+                      height="88"
+                      draggable="false"
+                    />
+                    <span class="day-claim-splash__value">x3</span>
+                  </div>
+                  <div class="day-claim-splash__reward">
+                    <img
+                      class="day-claim-splash__light"
+                      src="assets/reward-light-coins.svg"
+                      alt=""
+                      width="164"
+                      height="164"
+                      draggable="false"
+                    />
+                    <img
+                      class="day-claim-splash__image"
+                      id="day-claim-splash-coins"
+                      src="assets/day-reward-coins.png"
+                      alt=""
+                      width="88"
+                      height="88"
+                      draggable="false"
+                    />
+                    <span class="day-claim-splash__value">x100</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="win-splash__actions win-splash__actions--day-claim">
+              <button
+                class="win-splash__notify-cta"
+                id="win-splash-day-claim-cta"
+                type="button"
+              >
+                Забрать
               </button>
             </div>
           </div>
@@ -2282,6 +2375,6 @@
       </div>
     </div>
 
-    <script src="app.js?v=331"></script>
+    <script src="app.js?v=364"></script>
   </body>
 </html>

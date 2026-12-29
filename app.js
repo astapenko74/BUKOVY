@@ -5,6 +5,8 @@
   const COLS = 5;
   const FLIP_STAGGER_MS = 150;
   const FLIP_DURATION_MS = 750;
+  const DAY_GAME_BOARD_FLIP_STAGGER_MS = 100;
+  const DAY_GAME_BOARD_FLIP_MS = 500;
   const NORMAL_WORD_MS = 1000;
   const WIN_HERO_MS = 800;
   const MINI_UNFLIP_FLIP_MS = 360;
@@ -72,6 +74,18 @@
   const WIN_SPLASH_TASKS_PROGRESS_MS = 1000;
   const WIN_SPLASH_TASKS_SWEEP_MS = 500;
   const WIN_SPLASH_TASKS_SHIMMER_DELAY_MS = 1000;
+  const DAY_CHEST_MARKS = [5, 10, 20, 30];
+  const DAY_CHEST_REWARD_ENERGY = 3;
+  const DAY_CHEST_REWARD_COINS = 100;
+  const DAY_CHEST_IDLE_SHAKE_MS = 5000;
+  const DAY_CHEST_SHAKE_MS = 500;
+  const DAY_CHEST_TAP_COUNT = 4;
+  const DAY_CHEST_GLOW_MS = 2500;
+  const DAY_CHEST_OPEN_MS = 1250;
+  const DAY_CHEST_REWARDS_MS = 1250;
+  const DAY_CHEST_REWARDS_DELAY_MS = 300;
+  const DAY_CHEST_CLAIM_FADE_DELAY_MS = 300;
+  const DAY_PROGRESS_COUNT_MS = 800;
   const WIN_SPLASH_TASKS_SHIMMER_EVERY_MS = 4000;
   const LOSE_SPLASH_FLIP_DELAY_MS = 100;
   const PROGRESS_PHASE1_MS = 280;
@@ -103,6 +117,25 @@
   );
   const winSplashBodyTasksEl = document.getElementById(
     "win-splash-body-tasks"
+  );
+  const winSplashBodyDayChestEl = document.getElementById(
+    "win-splash-body-day-chest"
+  );
+  const winSplashBodyDayClaimEl = document.getElementById(
+    "win-splash-body-day-claim"
+  );
+  const dayChestSplashProgressEl = document.getElementById(
+    "day-chest-splash-progress"
+  );
+  const dayChestSplashChestEl = document.getElementById("day-chest-splash-chest");
+  const dayChestSplashStarEl = document.getElementById("day-chest-splash-star");
+  const dayChestSplashDotsEl = document.getElementById("day-chest-splash-dots");
+  const dayClaimSplashEnergyEl = document.getElementById(
+    "day-claim-splash-energy"
+  );
+  const dayClaimSplashCoinsEl = document.getElementById("day-claim-splash-coins");
+  const winSplashDayClaimCtaEl = document.getElementById(
+    "win-splash-day-claim-cta"
   );
   const winSplashImageAreaEl = document.getElementById("win-splash-image-area");
   const winSplashImageEl = document.getElementById("win-splash-image");
@@ -8488,6 +8521,7 @@
       days: 30,
       today: 17,
       missed: [1, 2, 7, 10, 11, 12, 15],
+      thematic: [3, 9],
       leadingOutside: [30, 31],
       trailingOutside: [1, 2, 3],
     },
@@ -8499,6 +8533,7 @@
       days: 31,
       today: null,
       missed: [1, 2, 16, 17, 19, 29, 30, 31],
+      thematic: [21],
       leadingOutside: [29, 30],
       trailingOutside: [1, 2],
     },
@@ -8544,6 +8579,10 @@
   const dayGameBackEl = document.getElementById("day-game-back");
   const dayGameDateEl = document.getElementById("day-game-date");
   let dayGameCloseTimer = 0;
+  let dayGameBoardFlipTimers = [];
+  let dayGameBoardFlipWaitTimer = 0;
+  let dayGameBoardFlipping = false;
+  let dayGameClosePending = false;
   let dayGameCurRow = 0;
   let dayGameCurCol = 0;
   let dayGameOver = false;
@@ -8552,7 +8591,16 @@
   const dayGameSubmitted = [];
   const dayGameKeyStates = {};
   let dayGameSnapshot = null;
+  let dayGamePlayMonthId = DAY_PAGE_CURRENT_MONTH;
+  let dayGamePlayDay = DAY_PAGE_TODAY;
+  const pastDayWordStates = {};
   let dayWordResultSplashActive = false;
+  let dayProgressHeldCount = null;
+  let dayProgressHeldMonth = DAY_PAGE_CURRENT_MONTH;
+  let dayCellFlipHold = null;
+  let dayChestRewardFlyFrom = null;
+  let dayChestRewardFlyPromise = null;
+  let dayChestKeepClosedMark = null;
 
   function getDayPageMonth(monthId) {
     return DAY_PAGE_MONTHS[monthId] || DAY_PAGE_MONTHS[DAY_PAGE_CURRENT_MONTH];
@@ -8612,19 +8660,148 @@
     updateDayProgressBars();
   }
 
-  function refreshDayPageToday() {
+  function isTodayDayWord(monthId, day) {
+    return monthId === DAY_PAGE_CURRENT_MONTH && day === DAY_PAGE_TODAY;
+  }
+
+  function getPastDayWordState(monthId, day) {
+    const key = monthId + "-" + day;
+    if (!pastDayWordStates[key]) {
+      pastDayWordStates[key] = {
+        result: "lost",
+        retry: false,
+        inProgress: false,
+        snapshot: null,
+      };
+    }
+    return pastDayWordStates[key];
+  }
+
+  function isDayWordPlayable(monthId, day) {
+    if (isTodayDayWord(monthId, day)) return isTodayWordPlayable();
+    const month = getDayPageMonth(monthId);
+    if (month.missed.indexOf(day) === -1) return false;
+    const state = getPastDayWordState(monthId, day);
+    return state.retry && state.result !== "won";
+  }
+
+  function isDayWordInProgress(monthId, day) {
+    if (isTodayDayWord(monthId, day)) return dayWordInProgress;
+    return getPastDayWordState(monthId, day).inProgress;
+  }
+
+  function getActiveDayWordSnapshot() {
+    if (isTodayDayWord(dayGamePlayMonthId, dayGamePlayDay)) return dayGameSnapshot;
+    return getPastDayWordState(dayGamePlayMonthId, dayGamePlayDay).snapshot;
+  }
+
+  function setActiveDayWordSnapshot(snapshot) {
+    if (isTodayDayWord(dayGamePlayMonthId, dayGamePlayDay)) {
+      dayGameSnapshot = snapshot;
+      return;
+    }
+    getPastDayWordState(dayGamePlayMonthId, dayGamePlayDay).snapshot = snapshot;
+  }
+
+  function setActiveDayWordInProgress(inProgress) {
+    if (isTodayDayWord(dayGamePlayMonthId, dayGamePlayDay)) {
+      dayWordInProgress = inProgress;
+      return;
+    }
+    getPastDayWordState(dayGamePlayMonthId, dayGamePlayDay).inProgress = inProgress;
+  }
+
+  function isPlayedDayWordWon() {
+    if (isTodayDayWord(dayGamePlayMonthId, dayGamePlayDay)) {
+      return todayWordResult === "won";
+    }
+    return getPastDayWordState(dayGamePlayMonthId, dayGamePlayDay).result === "won";
+  }
+
+  function setPlayedDayWordResult(result) {
+    dayCellFlipHold = {
+      monthId: dayGamePlayMonthId,
+      day: dayGamePlayDay,
+    };
+    if (isTodayDayWord(dayGamePlayMonthId, dayGamePlayDay)) {
+      setTodayWordResult(result);
+      return;
+    }
+    const state = getPastDayWordState(dayGamePlayMonthId, dayGamePlayDay);
+    state.result = result;
+    state.retry = false;
+    state.inProgress = false;
+    state.snapshot = null;
+    updateDayProgressBars();
+  }
+
+  function refreshDayPageDay(day) {
     if (!dayPageEl || dayPageEl.hidden) return;
     renderDayPageCalendar();
-    const todayCell = dayPageGridEl?.querySelector(
-      '.day-page__cell[data-day="' + DAY_PAGE_TODAY + '"]'
+    const cell = dayPageGridEl?.querySelector(
+      '.day-page__cell[data-day="' + day + '"]'
     );
-    if (todayCell && todayCell.tagName === "BUTTON") {
+    if (cell && cell.tagName === "BUTTON") {
       dayPageSelectedCell?.classList.remove("is-selected");
-      todayCell.classList.add("is-selected");
-      dayPageSelectedCell = todayCell;
-      updateDayPageDetails(todayCell, true);
+      cell.classList.add("is-selected");
+      dayPageSelectedCell = cell;
+      updateDayPageDetails(cell, true);
     }
     layoutDayPageCalendar();
+  }
+
+  function refreshDayPageToday() {
+    refreshDayPageDay(DAY_PAGE_TODAY);
+  }
+
+  function dayPageCheckHtml(day, monthId) {
+    return (
+      '<img class="day-page__check" src="' +
+      (isDayPageThematicGuessed(day, monthId)
+        ? "assets/crown-circle.svg"
+        : "assets/check-circle.svg") +
+      '" alt="" draggable="false" />'
+    );
+  }
+
+  async function flipHeldDayPageCell() {
+    if (!dayCellFlipHold) return;
+    const { monthId, day } = dayCellFlipHold;
+    dayCellFlipHold = null;
+    if (!dayPageEl || dayPageEl.hidden || dayPageMonthId !== monthId) return;
+
+    const actualState = dayPageCellState(day, false, monthId);
+    if (actualState !== "guessed" && actualState !== "missed") return;
+
+    const cell = dayPageGridEl?.querySelector(
+      '.day-page__cell[data-day="' + day + '"]'
+    );
+    if (!cell) return;
+
+    const check = actualState === "guessed" ? dayPageCheckHtml(day, monthId) : "";
+    cell.classList.add("is-flipping");
+    cell.dataset.state = actualState;
+    cell.innerHTML =
+      '<span class="day-page__cell-flip">' +
+      '<span class="day-page__cell-face day-page__cell-face--front day-page__cell--today">' +
+      '<span class="day-page__day">' +
+      day +
+      "</span></span>" +
+      '<span class="day-page__cell-face day-page__cell-face--back day-page__cell--' +
+      actualState +
+      '"><span class="day-page__day">' +
+      day +
+      "</span>" +
+      check +
+      "</span></span>";
+
+    dayPageCalendarEl?.classList.add("is-cell-flipping");
+    const flipEl = cell.querySelector(".day-page__cell-flip");
+    void flipEl?.offsetWidth;
+    flipEl?.classList.add("is-flipped");
+    await waitMs(FLIP_DURATION_MS);
+    dayPageCalendarEl?.classList.remove("is-cell-flipping");
+    refreshDayPageDay(day);
   }
 
   function buyTodayWordRetry() {
@@ -8640,17 +8817,38 @@
     return true;
   }
 
+  function buyDayWordRetry(monthId, day) {
+    if (isTodayDayWord(monthId, day)) return buyTodayWordRetry();
+    const month = getDayPageMonth(monthId);
+    if (month.missed.indexOf(day) === -1) return false;
+    const state = getPastDayWordState(monthId, day);
+    if (state.result === "won" || state.retry) return false;
+    if (coinBalance < DAY_WORD_RETRY_COST) return false;
+    setCoinBalance(coinBalance - DAY_WORD_RETRY_COST);
+    state.retry = true;
+    state.inProgress = false;
+    state.snapshot = null;
+    refreshDayPageDay(day);
+    return true;
+  }
+
   function handleDayPageCtaClick() {
     const day = Number(dayPageSelectedCell?.dataset.day || 0);
     const state = dayPageSelectedCell?.dataset.state || "";
-    const isToday =
-      dayPageMonthId === DAY_PAGE_CURRENT_MONTH && day === DAY_PAGE_TODAY;
-    if (!isToday) return;
+    if (!day) return;
     if (state === "missed") {
-      if (buyTodayWordRetry()) openDayGame();
+      if (buyDayWordRetry(dayPageMonthId, day)) {
+        dayGamePlayMonthId = dayPageMonthId;
+        dayGamePlayDay = day;
+        openDayGame();
+      }
       return;
     }
-    if (state === "today" && isTodayWordPlayable()) openDayGame();
+    if (state === "today" && isDayWordPlayable(dayPageMonthId, day)) {
+      dayGamePlayMonthId = dayPageMonthId;
+      dayGamePlayDay = day;
+      openDayGame();
+    }
   }
 
   function dayPageCellState(day, outside, monthId) {
@@ -8663,10 +8861,27 @@
       if (todayWordResult === "lost" && !todayWordRetry) return "missed";
       return "today";
     }
-    if (month.missed.indexOf(day) !== -1) return "missed";
+    if (month.missed.indexOf(day) !== -1) {
+      const pastState = getPastDayWordState(resolvedMonthId, day);
+      if (pastState.result === "won") return "guessed";
+      if (pastState.retry) return "today";
+      return "missed";
+    }
     if (day === month.today) return "today";
     if (resolvedMonthId === DAY_PAGE_PREV_MONTH || day < month.today) return "guessed";
     return "future";
+  }
+
+  function isDayPageThematicGuessed(day, monthId) {
+    const resolvedMonthId = monthId || dayPageMonthId;
+    const month = getDayPageMonth(resolvedMonthId);
+    if (dayPageCellState(day, false, resolvedMonthId) !== "guessed") return false;
+    if ((month.thematic || []).indexOf(day) !== -1) return true;
+    return (
+      resolvedMonthId === DAY_PAGE_CURRENT_MONTH &&
+      day === month.today &&
+      isThematicWordEnabled()
+    );
   }
 
   const DAY_PROGRESS_MARKS = [0, 5, 10, 20, 30];
@@ -8754,26 +8969,250 @@
       const mark = DAY_PROGRESS_MARKS[index + 1];
       const img = step.querySelector("img");
       if (!img || !mark) return;
-      img.src = guessed >= mark ? "assets/home-chest-open.png?v=2" : "assets/home-chest-closed.png?v=4";
+      const opened =
+        guessed >= mark && dayChestKeepClosedMark !== mark;
+      img.src = opened
+        ? "assets/home-chest-open.png?v=2"
+        : "assets/home-chest-closed.png?v=4";
     });
+  }
+
+  const DAY_PROGRESS_SPARK_EVERY_MS = 4000;
+  const DAY_PROGRESS_SPARK_SWEEP_MS = 700;
+  let dayProgressSparkTimer = 0;
+
+  function dayProgressPoint(progressRect, rect) {
+    return {
+      left: rect.left - progressRect.left,
+      top: rect.top - progressRect.top,
+      right: rect.right - progressRect.left,
+      bottom: rect.bottom - progressRect.top,
+    };
+  }
+
+  function pushDayProgressArc(points, cx, cy, radius, startAngle, endAngle) {
+    const steps = 6;
+    for (let i = 0; i <= steps; i += 1) {
+      const angle = startAngle + ((endAngle - startAngle) * i) / steps;
+      points.push({
+        x: cx + Math.cos(angle) * radius,
+        y: cy + Math.sin(angle) * radius,
+      });
+    }
+  }
+
+  function appendDayProgressStartContour(points, box, barY, side) {
+    const pad = 3;
+    const left = box.left - pad;
+    const right = box.right + pad;
+    const top = box.top - pad;
+    const bottom = box.bottom + pad;
+    const shoulder = box.left + (box.right - box.left) * 0.55;
+
+    points.push({ x: left, y: barY });
+    if (side === "top") {
+      points.push({ x: left, y: box.top + 12 });
+      pushDayProgressArc(points, box.left + 12, box.top + 12, 12 + pad, Math.PI, Math.PI * 1.5);
+      points.push({ x: shoulder, y: top });
+      points.push({ x: right, y: barY });
+    } else {
+      points.push({ x: left, y: box.bottom - 12 });
+      pushDayProgressArc(points, box.left + 12, box.bottom - 12, 12 + pad, Math.PI, Math.PI * 0.5);
+      points.push({ x: shoulder, y: bottom });
+      points.push({ x: right, y: barY });
+    }
+  }
+
+  function buildDayProgressSparkPaths(progressEl) {
+    const fill = progressEl.querySelector(".game-home-day__fill");
+    const startImg = progressEl.querySelector(".game-home-day__step--start img");
+    if (!fill || !startImg) return [];
+
+    const progressRect = progressEl.getBoundingClientRect();
+    const fillRect = fill.getBoundingClientRect();
+    const fillRight = fillRect.right - progressRect.left;
+    if (fillRect.width <= 0) return [];
+
+    const barY = fillRect.top + fillRect.height / 2 - progressRect.top;
+    const startBox = dayProgressPoint(progressRect, startImg.getBoundingClientRect());
+
+    return ["top", "bottom"].map((side) => {
+      const points = [];
+      appendDayProgressStartContour(points, startBox, barY, side);
+      const endX = Math.max(points[points.length - 1].x, fillRight);
+      if (endX > points[points.length - 1].x) {
+        points.push({ x: endX, y: barY });
+      }
+      return points;
+    });
+  }
+
+  function dayProgressPathLength(points) {
+    let length = 0;
+    for (let i = 1; i < points.length; i += 1) {
+      length += Math.hypot(points[i].x - points[i - 1].x, points[i].y - points[i - 1].y);
+    }
+    return length;
+  }
+
+  function dayProgressPointOnPath(points, distance) {
+    let remaining = distance;
+    for (let i = 1; i < points.length; i += 1) {
+      const dx = points[i].x - points[i - 1].x;
+      const dy = points[i].y - points[i - 1].y;
+      const segment = Math.hypot(dx, dy);
+      if (remaining <= segment || i === points.length - 1) {
+        const t = segment === 0 ? 0 : Math.min(1, remaining / segment);
+        return {
+          x: points[i - 1].x + dx * t,
+          y: points[i - 1].y + dy * t,
+          tx: segment === 0 ? 1 : dx / segment,
+          ty: segment === 0 ? 0 : dy / segment,
+        };
+      }
+      remaining -= segment;
+    }
+    const last = points[points.length - 1];
+    return { x: last.x, y: last.y, tx: 1, ty: 0 };
+  }
+
+  function spawnDayProgressDirectedSparks(progressEl, point, opts = {}) {
+    if (!progressEl) return;
+
+    const count = opts.count ?? 2;
+    const distanceMin = opts.distanceMin ?? 8;
+    const distanceMax = opts.distanceMax ?? 18;
+
+    for (let i = 0; i < count; i += 1) {
+      const particle = document.createElement("span");
+      particle.className = "game-home-day__spark";
+      particle.setAttribute("aria-hidden", "true");
+
+      const spread = (Math.random() - 0.5) * 0.7;
+      const angle = Math.atan2(point.ty, point.tx) + spread;
+      const distance = distanceMin + Math.random() * (distanceMax - distanceMin);
+      const size = 2 + Math.random() * 2.5;
+
+      particle.style.left = `${point.x}px`;
+      particle.style.top = `${point.y}px`;
+      particle.style.width = `${size}px`;
+      particle.style.height = `${size}px`;
+      particle.style.margin = `${-size / 2}px 0 0 ${-size / 2}px`;
+      particle.style.setProperty("--tx", `${Math.cos(angle) * distance}px`);
+      particle.style.setProperty("--ty", `${Math.sin(angle) * distance}px`);
+      particle.style.animationDuration = `${0.56 + Math.random() * 0.42}s`;
+
+      progressEl.appendChild(particle);
+      particle.addEventListener(
+        "animationend",
+        () => {
+          particle.remove();
+        },
+        { once: true }
+      );
+    }
+  }
+
+  function runDayProgressSparks(progressEl) {
+    if (!progressEl) return;
+
+    const paths = buildDayProgressSparkPaths(progressEl);
+    if (!paths.length) return;
+
+    progressEl
+      .querySelectorAll(".game-home-day__sweep")
+      .forEach((node) => node.remove());
+
+    paths.forEach((points) => {
+      const length = dayProgressPathLength(points);
+      if (length <= 0) return;
+
+      const spark = document.createElement("span");
+      spark.className = "game-home-day__sweep";
+      spark.setAttribute("aria-hidden", "true");
+      progressEl.appendChild(spark);
+
+      const start = performance.now();
+      let lastBurstAt = 0;
+      let finished = false;
+
+      const finish = () => {
+        if (finished) return;
+        finished = true;
+        spark.remove();
+      };
+
+      const tick = (now) => {
+        if (finished) return;
+
+        const t = Math.min(1, (now - start) / DAY_PROGRESS_SPARK_SWEEP_MS);
+        const point = dayProgressPointOnPath(points, length * t);
+        spark.style.left = `${point.x}px`;
+        spark.style.top = `${point.y}px`;
+
+        if (now - lastBurstAt >= 56) {
+          lastBurstAt = now;
+          spawnDayProgressDirectedSparks(progressEl, point, {
+            count: 2 + Math.floor(Math.random() * 2),
+            distanceMin: 8,
+            distanceMax: 20,
+          });
+        }
+
+        if (t < 1) {
+          requestAnimationFrame(tick);
+        } else {
+          spawnDayProgressDirectedSparks(progressEl, point, {
+            count: 3,
+            distanceMin: 10,
+            distanceMax: 22,
+          });
+          finish();
+        }
+      };
+
+      requestAnimationFrame(tick);
+    });
+  }
+
+  function runVisibleDayProgressSparks() {
+    document.querySelectorAll(".game-home-day__progress").forEach((progressEl) => {
+      if (progressEl.closest("[hidden]")) return;
+      if (progressEl.closest("#day-chest-splash-progress")) return;
+      runDayProgressSparks(progressEl);
+    });
+  }
+
+  function startDayProgressSparks() {
+    window.clearInterval(dayProgressSparkTimer);
+    dayProgressSparkTimer = window.setInterval(
+      runVisibleDayProgressSparks,
+      DAY_PROGRESS_SPARK_EVERY_MS
+    );
   }
 
   function updateDayProgressBars() {
     const homeMonth = getDayPageMonth(DAY_PAGE_CURRENT_MONTH);
-    const homeGuessed = getDayGuessedCount(DAY_PAGE_CURRENT_MONTH);
-    updateDayProgressEl(
-      document.querySelector("#game-home-day .game-home-day__progress"),
-      homeGuessed,
-      homeMonth.days
+    const homeGuessed =
+      dayProgressHeldCount != null && dayProgressHeldMonth === DAY_PAGE_CURRENT_MONTH
+        ? dayProgressHeldCount
+        : getDayGuessedCount(DAY_PAGE_CURRENT_MONTH);
+    const homeProgressEl = document.querySelector(
+      "#game-home-day .game-home-day__progress"
     );
+    updateDayProgressEl(homeProgressEl, homeGuessed, homeMonth.days);
+    updateDayPageChests(homeProgressEl, homeGuessed);
 
     const viewedMonth = getDayPageMonth(dayPageMonthId);
-    const viewedGuessed = getDayGuessedCount(dayPageMonthId);
+    const viewedGuessed =
+      dayProgressHeldCount != null && dayPageMonthId === dayProgressHeldMonth
+        ? dayProgressHeldCount
+        : getDayGuessedCount(dayPageMonthId);
     const dayProgressEl = document.querySelector("#day-page .game-home-day__progress");
     updateDayProgressEl(dayProgressEl, viewedGuessed, viewedMonth.days);
     updateDayPageChests(dayProgressEl, viewedGuessed);
 
-    const subtitle = document.querySelector(".day-page__rewards-subtitle");
+    const subtitle = document.querySelector("#day-page .day-page__rewards-subtitle");
     if (subtitle) {
       subtitle.textContent =
         viewedGuessed +
@@ -8826,13 +9265,24 @@
           return '<div class="day-page__cell day-page__cell--empty"></div>';
         }
         const { day, outside } = cell;
-        const state = dayPageCellState(day, outside, dayPageMonthId);
+        const actualState = dayPageCellState(day, outside, dayPageMonthId);
+        const state =
+          dayCellFlipHold &&
+          !outside &&
+          dayPageMonthId === dayCellFlipHold.monthId &&
+          day === dayCellFlipHold.day
+            ? "today"
+            : actualState;
         const interactive = state === "missed" || state === "guessed" || state === "today";
         const tag = interactive ? "button" : "div";
         const typeAttr = interactive ? ' type="button"' : "";
         const check =
           state === "guessed"
-            ? '<img class="day-page__check" src="assets/day-check.svg" alt="" draggable="false" />'
+            ? '<img class="day-page__check" src="' +
+              (isDayPageThematicGuessed(day, dayPageMonthId)
+                ? "assets/crown-circle.svg"
+                : "assets/check-circle.svg") +
+              '" alt="" draggable="false" />'
             : "";
         return (
           "<" +
@@ -9021,7 +9471,13 @@
   function getDayPageCtaState(cellState) {
     if (cellState === "guessed") return "history";
     if (cellState === "missed") return "missed";
-    if (cellState === "today" && dayWordInProgress) return "continue";
+    const selectedDay = Number(dayPageSelectedCell?.dataset.day || 0);
+    if (
+      cellState === "today" &&
+      isDayWordInProgress(dayPageMonthId, selectedDay)
+    ) {
+      return "continue";
+    }
     return "today";
   }
 
@@ -9256,7 +9712,7 @@
         cell.dataset.row = String(r);
         cell.dataset.col = String(c);
         cell.innerHTML =
-          '<div class="cell-inner"><div class="cell-front"></div><div class="cell-back"></div></div>';
+          '<div class="cell-board-flip"><div class="cell-board-face cell-board-face--from"></div><div class="cell-board-face cell-board-face--to"><div class="cell-inner"><div class="cell-front"></div><div class="cell-back"></div></div></div></div>';
         rowEl.appendChild(cell);
       }
 
@@ -9323,8 +9779,10 @@
 
   function updateDayGameActionKeys() {
     const backspaceKey = dayGameKbEl?.querySelector(".key--backspace");
-    const canCheck = dayGameCurCol >= COLS && !dayGameOver && !dayGameAnimating;
-    const canDelete = dayGameCurCol > 0 && !dayGameOver && !dayGameAnimating;
+    const canCheck =
+      dayGameCurCol >= COLS && !dayGameOver && !dayGameAnimating && !dayGameBoardFlipping;
+    const canDelete =
+      dayGameCurCol > 0 && !dayGameOver && !dayGameAnimating && !dayGameBoardFlipping;
 
     if (dayGameCheckEl) {
       dayGameCheckEl.disabled = !canCheck;
@@ -9398,12 +9856,12 @@
 
   function saveDayGameSnapshot() {
     if (dayGameOver) {
-      dayGameSnapshot = null;
-      dayWordInProgress = false;
+      setActiveDayWordSnapshot(null);
+      setActiveDayWordInProgress(false);
       return;
     }
 
-    dayGameSnapshot = {
+    setActiveDayWordSnapshot({
       board: dayGameBoard.map((row) => row.slice()),
       curRow: dayGameCurRow,
       curCol: dayGameCurCol,
@@ -9412,20 +9870,21 @@
         status: item.status.slice(),
       })),
       keyStates: { ...dayGameKeyStates },
-    };
-    dayWordInProgress = dayGameSubmitted.length > 0;
+    });
+    setActiveDayWordInProgress(dayGameSubmitted.length > 0);
   }
 
   function restoreDayGameSnapshot() {
     resetDayGameBoard();
-    if (!dayGameSnapshot) return;
+    const snapshot = getActiveDayWordSnapshot();
+    if (!snapshot) return;
 
-    dayGameBoard = dayGameSnapshot.board.map((row) => row.slice());
-    dayGameCurRow = dayGameSnapshot.curRow;
-    dayGameCurCol = dayGameSnapshot.curCol;
+    dayGameBoard = snapshot.board.map((row) => row.slice());
+    dayGameCurRow = snapshot.curRow;
+    dayGameCurCol = snapshot.curCol;
     dayGameSubmitted.length = 0;
 
-    dayGameSnapshot.submitted.forEach((item, row) => {
+    snapshot.submitted.forEach((item, row) => {
       dayGameSubmitted.push({ guess: item.guess, status: item.status.slice() });
       for (let col = 0; col < COLS; col += 1) {
         const cell = dayGameGetCell(row, col);
@@ -9442,8 +9901,8 @@
       }
     });
 
-    Object.keys(dayGameSnapshot.keyStates).forEach((letter) => {
-      const state = dayGameSnapshot.keyStates[letter];
+    Object.keys(snapshot.keyStates).forEach((letter) => {
+      const state = snapshot.keyStates[letter];
       const key = dayGameKbEl?.querySelector('[data-key="' + letter + '"]');
       if (!key || !state) return;
       key.classList.remove("absent", "present", "correct");
@@ -9540,7 +9999,7 @@
   }
 
   async function submitDayGameRow() {
-    if (dayGameCurCol < COLS || dayGameOver || dayGameAnimating) return;
+    if (dayGameCurCol < COLS || dayGameOver || dayGameAnimating || dayGameBoardFlipping) return;
 
     const guess = dayGameBoard[dayGameCurRow].join("");
     if (dayGameSubmitted.some((item) => item.guess === guess)) {
@@ -9558,14 +10017,16 @@
 
     const result = await revealDayGameRow(dayGameCurRow);
     dayGameSubmitted.push({ guess: guess, status: result.status });
-    dayWordInProgress = true;
+    setActiveDayWordInProgress(true);
 
     if (result.won) {
       dayGameOver = true;
-      dayWordInProgress = false;
-      dayGameSnapshot = null;
+      setActiveDayWordInProgress(false);
+      setActiveDayWordSnapshot(null);
       lastResultAttempts = dayGameCurRow + 1;
-      setTodayWordResult("won");
+      dayProgressHeldMonth = dayGamePlayMonthId;
+      dayProgressHeldCount = getDayGuessedCount(dayGamePlayMonthId);
+      setPlayedDayWordResult("won");
       await playDayGameWinScale(dayGameCurRow);
       await playDayWordResultSplash(true);
       return;
@@ -9576,10 +10037,10 @@
 
     if (dayGameCurRow >= ROWS) {
       dayGameOver = true;
-      dayWordInProgress = false;
-      dayGameSnapshot = null;
+      setActiveDayWordInProgress(false);
+      setActiveDayWordSnapshot(null);
       lastResultAttempts = null;
-      setTodayWordResult("lost");
+      setPlayedDayWordResult("lost");
       updateDayGameActionKeys();
       await playDayWordResultSplash(false);
       return;
@@ -9588,9 +10049,64 @@
     updateDayGameActionKeys();
   }
 
+  function clearDayGameBoardFlipTimers() {
+    dayGameBoardFlipTimers.forEach((timer) => window.clearTimeout(timer));
+    dayGameBoardFlipTimers = [];
+    window.clearTimeout(dayGameBoardFlipWaitTimer);
+    dayGameBoardFlipWaitTimer = 0;
+  }
+
+  function setDayGameBoardRevealed(revealed, instant) {
+    if (!dayGameGridEl) return;
+    if (instant) dayGameGridEl.classList.add("is-board-flip-instant");
+    for (let row = 0; row < ROWS; row += 1) {
+      for (let col = 0; col < COLS; col += 1) {
+        dayGameGetCell(row, col)
+          ?.querySelector(".cell-board-flip")
+          ?.classList.toggle("is-revealed", revealed);
+      }
+    }
+    if (instant) {
+      void dayGameGridEl.offsetWidth;
+      dayGameGridEl.classList.remove("is-board-flip-instant");
+    }
+  }
+
+  function playDayGameBoardFlip(toRevealed) {
+    clearDayGameBoardFlipTimers();
+    const diagonalCount = ROWS + COLS - 1;
+    dayGameBoardFlipping = true;
+    updateDayGameActionKeys();
+
+    for (let step = 0; step < diagonalCount; step += 1) {
+      const diagonal = toRevealed ? step : diagonalCount - 1 - step;
+      const timer = window.setTimeout(() => {
+        for (let row = 0; row < ROWS; row += 1) {
+          const col = diagonal - row;
+          if (col < 0 || col >= COLS) continue;
+          dayGameGetCell(row, col)
+            ?.querySelector(".cell-board-flip")
+            ?.classList.toggle("is-revealed", toRevealed);
+        }
+      }, step * DAY_GAME_BOARD_FLIP_STAGGER_MS);
+      dayGameBoardFlipTimers.push(timer);
+    }
+
+    const totalMs =
+      (diagonalCount - 1) * DAY_GAME_BOARD_FLIP_STAGGER_MS + DAY_GAME_BOARD_FLIP_MS;
+    return new Promise((resolve) => {
+      dayGameBoardFlipWaitTimer = window.setTimeout(() => {
+        dayGameBoardFlipWaitTimer = 0;
+        dayGameBoardFlipping = false;
+        updateDayGameActionKeys();
+        resolve();
+      }, totalMs);
+    });
+  }
+
   function dayGameOnKey(ch) {
     if (!dayGameEl || dayGameEl.hidden || !dayGameEl.classList.contains("is-open")) return;
-    if (dayGameOver || dayGameAnimating || dayGameCurRow >= ROWS) return;
+    if (dayGameOver || dayGameAnimating || dayGameBoardFlipping || dayGameCurRow >= ROWS) return;
 
     triggerHaptic(HAPTIC_KEY_MS);
 
@@ -9660,6 +10176,9 @@
   function hideDayGameNow() {
     if (!dayGameEl) return;
     window.clearTimeout(dayGameCloseTimer);
+    clearDayGameBoardFlipTimers();
+    dayGameBoardFlipping = false;
+    dayGameClosePending = false;
     dayGameEl.classList.remove("is-open", "is-closing");
     document.querySelector(".app")?.classList.remove("is-day-game-open");
     finishDayGameClose();
@@ -9667,10 +10186,14 @@
 
   function finishDayGameClose() {
     if (!dayGameEl) return;
+    clearDayGameBoardFlipTimers();
+    dayGameBoardFlipping = false;
+    dayGameClosePending = false;
+    setDayGameBoardRevealed(false, true);
     dayGameEl.classList.remove("is-open", "is-closing");
     dayGameEl.hidden = true;
     dayGameEl.setAttribute("aria-hidden", "true");
-    refreshDayPageToday();
+    refreshDayPageDay(dayGamePlayDay);
     updateHomeDaySubtitle();
     updateDayProgressBars();
   }
@@ -9679,14 +10202,16 @@
     if (!dayGameEl || dayGameEl.classList.contains("is-open")) return;
 
     window.clearTimeout(dayGameCloseTimer);
+    dayGameClosePending = false;
     if (dayGameDateEl) {
       dayGameDateEl.textContent =
-        DAY_PAGE_TODAY + " " + getDayPageMonth(DAY_PAGE_CURRENT_MONTH).genitive;
+        dayGamePlayDay + " " + getDayPageMonth(dayGamePlayMonthId).genitive;
     }
 
-    if (dayGameSnapshot) restoreDayGameSnapshot();
+    if (getActiveDayWordSnapshot()) restoreDayGameSnapshot();
     else resetDayGameBoard();
 
+    setDayGameBoardRevealed(false, true);
     dayGameEl.hidden = false;
     dayGameEl.classList.remove("is-closing");
     dayGameEl.setAttribute("aria-hidden", "false");
@@ -9696,6 +10221,7 @@
     requestAnimationFrame(() => {
       dayGameEl.classList.add("is-open");
       layoutDayGame();
+      void playDayGameBoardFlip(true);
     });
   }
 
@@ -9706,14 +10232,21 @@
     ) {
       return;
     }
-    if (dayGameAnimating) return;
+    if (dayGameAnimating || dayGameClosePending) return;
 
     saveDayGameSnapshot();
+    window.clearTimeout(dayGameCloseTimer);
+    dayGameClosePending = true;
+    void playDayGameBoardFlip(false);
     dayGameEl.classList.add("is-closing");
     dayGameEl.classList.remove("is-open");
     document.querySelector(".app")?.classList.remove("is-day-game-open");
-    window.clearTimeout(dayGameCloseTimer);
-    dayGameCloseTimer = window.setTimeout(finishDayGameClose, DAY_PAGE_CLOSE_MS);
+    const boardFlipMs =
+      (ROWS + COLS - 2) * DAY_GAME_BOARD_FLIP_STAGGER_MS + DAY_GAME_BOARD_FLIP_MS;
+    dayGameCloseTimer = window.setTimeout(
+      finishDayGameClose,
+      Math.max(DAY_PAGE_CLOSE_MS, boardFlipMs)
+    );
   }
 
   function initDayGame() {
@@ -10680,8 +11213,12 @@
       "win-splash--thematic",
       "win-splash--notify",
       "win-splash--tasks",
+      "win-splash--day-chest",
+      "win-splash--day-claim",
       "is-progress-tick",
-      "is-claim-in"
+      "is-claim-in",
+      "is-day-rewards",
+      "is-day-rewards-in"
     );
     winSplashEl.style.removeProperty("--win-splash-title-gap");
     winSplashEl.style.removeProperty("--win-splash-subtitle-gap");
@@ -10694,6 +11231,8 @@
     winSplashEl.classList.toggle("win-splash--thematic", mode === "thematic");
     winSplashEl.classList.toggle("win-splash--notify", mode === "notify");
     winSplashEl.classList.toggle("win-splash--tasks", mode === "tasks");
+    winSplashEl.classList.toggle("win-splash--day-chest", mode === "day-chest");
+    winSplashEl.classList.toggle("win-splash--day-claim", mode === "day-claim");
     if (winSplashBodyWinEl) winSplashBodyWinEl.hidden = mode !== "win";
     if (winSplashBodyLoseEl) winSplashBodyLoseEl.hidden = mode !== "lose";
     if (winSplashBodyThematicEl) {
@@ -10704,6 +11243,12 @@
     }
     if (winSplashBodyTasksEl) {
       winSplashBodyTasksEl.hidden = mode !== "tasks";
+    }
+    if (winSplashBodyDayChestEl) {
+      winSplashBodyDayChestEl.hidden = mode !== "day-chest";
+    }
+    if (winSplashBodyDayClaimEl) {
+      winSplashBodyDayClaimEl.hidden = mode !== "day-claim";
     }
   }
 
@@ -10782,6 +11327,8 @@
     if (winSplashBodyThematicEl) winSplashBodyThematicEl.hidden = true;
     if (winSplashBodyNotifyEl) winSplashBodyNotifyEl.hidden = true;
     if (winSplashBodyTasksEl) winSplashBodyTasksEl.hidden = true;
+    if (winSplashBodyDayChestEl) winSplashBodyDayChestEl.hidden = true;
+    if (winSplashBodyDayClaimEl) winSplashBodyDayClaimEl.hidden = true;
   }
 
   function fadeWinSplashIn() {
@@ -11522,8 +12069,9 @@
   function willShowSecondarySplash() {
     if (dayWordResultSplashActive) {
       return (
-        isNotifySplashEnabled() &&
-        Boolean(winSplashEl?.classList.contains("win-splash--win"))
+        isThematicWordEnabled() ||
+        (isNotifySplashEnabled() &&
+          Boolean(winSplashEl?.classList.contains("win-splash--win")))
       );
     }
     return (
@@ -11549,6 +12097,486 @@
     return Math.round(WIN_SPLASH_CONTENT_OUT_MS * WIN_SPLASH_RESULT_AT);
   }
 
+  function shouldShowDayChestSplash() {
+    if (!isPlayedDayWordWon()) return false;
+    const guessed = getDayGuessedCount(dayGamePlayMonthId);
+    return DAY_CHEST_MARKS.indexOf(guessed) !== -1;
+  }
+
+  function animateDayProgressCount(progressEl, subtitleEl, fromCount, toCount, month) {
+    return new Promise((resolve) => {
+      const start = performance.now();
+      const tick = (now) => {
+        const t = Math.min(1, (now - start) / DAY_PROGRESS_COUNT_MS);
+        const eased = 1 - Math.pow(1 - t, 3);
+        const current = Math.round(fromCount + (toCount - fromCount) * eased);
+        setDayProgressCount(progressEl, current);
+        if (subtitleEl && month && subtitleEl.dataset.keepCount !== "1") {
+          subtitleEl.textContent =
+            current +
+            " из " +
+            month.days +
+            " " +
+            month.guessedWord +
+            " дня отгадано";
+        }
+        if (t < 1) requestAnimationFrame(tick);
+        else {
+          setDayProgressCount(progressEl, toCount);
+          resolve();
+        }
+      };
+      requestAnimationFrame(tick);
+    });
+  }
+
+  function animateDayProgressBar(progressEl, fromCount, toCount, max, subtitleEl, month) {
+    if (!progressEl) return Promise.resolve();
+    const fill = progressEl.querySelector(".game-home-day__fill");
+    updateDayProgressEl(progressEl, fromCount, max);
+    updateDayPageChests(progressEl, fromCount);
+    if (!fill) {
+      updateDayProgressEl(progressEl, toCount, max);
+      updateDayPageChests(progressEl, toCount);
+      return Promise.resolve();
+    }
+
+    fill.classList.add("is-animating");
+    void fill.offsetWidth;
+    fill.style.width = getDayProgressFillWidth(progressEl, toCount, max) + "px";
+
+    const countPromise = animateDayProgressCount(
+      progressEl,
+      subtitleEl,
+      fromCount,
+      toCount,
+      month
+    );
+
+    return Promise.all([
+      countPromise,
+      waitMs(WIN_SPLASH_TASKS_PROGRESS_MS),
+    ]).then(() => {
+      fill.classList.remove("is-animating");
+      updateDayProgressEl(progressEl, toCount, max);
+      updateDayPageChests(progressEl, toCount);
+    });
+  }
+
+  function mountDayChestProgressBlock(fromCount, toCount) {
+    if (!dayChestSplashProgressEl) return null;
+    const source = document.querySelector("#day-page .day-page__rewards");
+    if (!source) return null;
+    dayChestSplashProgressEl.innerHTML = "";
+    const clone = source.cloneNode(true);
+    dayChestSplashProgressEl.appendChild(clone);
+    const progressEl = clone.querySelector(".game-home-day__progress");
+    const month = getDayPageMonth(dayGamePlayMonthId);
+    updateDayProgressEl(progressEl, fromCount, month.days);
+    updateDayPageChests(progressEl, fromCount);
+    const subtitle = clone.querySelector(".day-page__rewards-subtitle");
+    if (subtitle) {
+      subtitle.dataset.keepCount = "1";
+      subtitle.textContent =
+        toCount +
+        " из " +
+        month.days +
+        " " +
+        month.guessedWord +
+        " дня отгадано";
+    }
+    return { progressEl, subtitle, month };
+  }
+
+  function runDayProgressIncreaseSparks(progressEl, durationMs) {
+    if (!progressEl) return Promise.resolve();
+    const fill = progressEl.querySelector(".game-home-day__fill");
+    if (!fill) return Promise.resolve();
+
+    progressEl
+      .querySelectorAll(".game-home-day__sweep")
+      .forEach((node) => node.remove());
+
+    const spark = document.createElement("span");
+    spark.className = "game-home-day__sweep";
+    spark.setAttribute("aria-hidden", "true");
+    progressEl.appendChild(spark);
+
+    return new Promise((resolve) => {
+      const start = performance.now();
+      let lastBurstAt = 0;
+      let finished = false;
+
+      const finish = () => {
+        if (finished) return;
+        finished = true;
+        spark.remove();
+        resolve();
+      };
+
+      const tick = (now) => {
+        if (finished) return;
+        const progressRect = progressEl.getBoundingClientRect();
+        const fillRect = fill.getBoundingClientRect();
+        const point = {
+          x: fillRect.right - progressRect.left,
+          y: fillRect.top + fillRect.height / 2 - progressRect.top,
+          tx: 1,
+          ty: 0,
+        };
+        spark.style.left = `${point.x}px`;
+        spark.style.top = `${point.y}px`;
+
+        if (now - lastBurstAt >= 56) {
+          lastBurstAt = now;
+          spawnDayProgressDirectedSparks(progressEl, point, {
+            count: 2 + Math.floor(Math.random() * 2),
+            distanceMin: 8,
+            distanceMax: 20,
+          });
+        }
+
+        if (now - start < durationMs) {
+          requestAnimationFrame(tick);
+        } else {
+          spawnDayProgressDirectedSparks(progressEl, point, {
+            count: 3,
+            distanceMin: 10,
+            distanceMax: 22,
+          });
+          finish();
+        }
+      };
+
+      requestAnimationFrame(tick);
+    });
+  }
+
+  function readDayClaimRewardsScale() {
+    const rewards = document.querySelector(".day-claim-splash__rewards");
+    if (!rewards) return 0.1;
+    const transform = getComputedStyle(rewards).transform;
+    if (!transform || transform === "none") return 1;
+    return Number.parseFloat(transform.split("(")[1]) || 0.1;
+  }
+
+  let dayChestAppearPoint = null;
+
+  function captureDayChestAppearPoint() {
+    if (!dayChestSplashChestEl) return null;
+    const rect = dayChestSplashChestEl.getBoundingClientRect();
+    dayChestAppearPoint = {
+      x: rect.left + rect.width / 2,
+      y: rect.top + rect.height / 2 - 30,
+    };
+    return dayChestAppearPoint;
+  }
+
+  function applyDayChestStarAppearOrigin() {
+    const point = captureDayChestAppearPoint();
+    if (!point || !dayChestSplashStarEl) return;
+    const rect = dayChestSplashStarEl.getBoundingClientRect();
+    dayChestSplashStarEl.style.setProperty(
+      "--day-chest-star-appear-x",
+      point.x - (rect.left + rect.width / 2) + "px"
+    );
+    dayChestSplashStarEl.style.setProperty(
+      "--day-chest-star-appear-y",
+      point.y - (rect.top + rect.height / 2) + "px"
+    );
+  }
+
+  function applyDayClaimRewardsAppearOrigin() {
+    const point = dayChestAppearPoint || captureDayChestAppearPoint();
+    const rewards = document.querySelector(".day-claim-splash__rewards");
+    const splash = rewards?.parentElement;
+    if (!point || !rewards || !splash) return;
+    const splashRect = splash.getBoundingClientRect();
+    rewards.style.transformOrigin =
+      point.x -
+      splashRect.left -
+      rewards.offsetLeft +
+      "px " +
+      (point.y - splashRect.top - rewards.offsetTop) +
+      "px";
+  }
+
+  function resetDayChestSplashVisuals() {
+    dayChestAppearPoint = null;
+    dayChestSplashStarEl?.style.removeProperty("--day-chest-star-appear-x");
+    dayChestSplashStarEl?.style.removeProperty("--day-chest-star-appear-y");
+    document
+      .querySelector(".day-claim-splash__rewards")
+      ?.style.removeProperty("transform-origin");
+    dayChestSplashChestEl?.classList.remove(
+      "is-in",
+      "is-ready",
+      "is-shaking",
+      "is-opening"
+    );
+    dayChestSplashStarEl?.classList.remove("is-in");
+    dayChestSplashDotsEl?.classList.remove("is-in");
+    dayChestSplashDotsEl
+      ?.querySelectorAll(".day-chest-splash__dot")
+      .forEach((dot) => dot.classList.remove("is-filled"));
+    if (dayChestSplashChestEl) {
+      dayChestSplashChestEl.src = "assets/home-chest-closed.png?v=4";
+    }
+  }
+
+  function shakeDayChestPrize() {
+    if (!dayChestSplashChestEl) return;
+    if (dayChestSplashChestEl.classList.contains("is-shaking")) return;
+    dayChestSplashChestEl.classList.add("is-shaking");
+    window.setTimeout(() => {
+      dayChestSplashChestEl.classList.remove("is-shaking");
+    }, DAY_CHEST_SHAKE_MS);
+  }
+
+  function flyDayRewardFromPoint(startX, startY, targetIcon, src, count) {
+    const ghost = document.createElement("img");
+    ghost.src = src;
+    ghost.alt = "";
+    ghost.style.position = "fixed";
+    ghost.style.left = startX + "px";
+    ghost.style.top = startY + "px";
+    ghost.style.width = "24px";
+    ghost.style.height = "24px";
+    ghost.style.opacity = "0";
+    ghost.style.pointerEvents = "none";
+    document.body.appendChild(ghost);
+    return runCoinsToBadgeAnimation(ghost, {
+      targetIcon,
+      src,
+      size: 24,
+      count,
+    }).firstArrival.finally(() => {
+      ghost.remove();
+    });
+  }
+
+  async function playDayChestRewardFlow() {
+    if (!winSplashEl) return;
+
+    const fromCount =
+      dayProgressHeldCount != null
+        ? dayProgressHeldCount
+        : Math.max(0, getDayGuessedCount(dayGamePlayMonthId) - 1);
+    const toCount = getDayGuessedCount(dayGamePlayMonthId);
+    let filledDots = 0;
+    let tapsEnabled = false;
+    let idleShakeTimer = 0;
+    const tapGate = createSkipGate();
+
+    const scheduleIdleShake = () => {
+      window.clearTimeout(idleShakeTimer);
+      idleShakeTimer = window.setTimeout(() => {
+        if (!tapsEnabled) return;
+        shakeDayChestPrize();
+        scheduleIdleShake();
+      }, DAY_CHEST_IDLE_SHAKE_MS);
+    };
+
+    const onTap = (event) => {
+      if (!tapsEnabled) return;
+      event.preventDefault();
+      shakeDayChestPrize();
+      scheduleIdleShake();
+      if (filledDots >= DAY_CHEST_TAP_COUNT) return;
+      const dots = dayChestSplashDotsEl?.querySelectorAll(".day-chest-splash__dot");
+      dots?.[filledDots]?.classList.add("is-filled");
+      filledDots += 1;
+      if (filledDots >= DAY_CHEST_TAP_COUNT) tapGate.trigger();
+    };
+
+    resetDayChestSplashVisuals();
+    const mounted = mountDayChestProgressBlock(fromCount, toCount);
+
+    if (
+      winSplashEl.classList.contains("is-content-in") &&
+      !winSplashEl.classList.contains("is-content-out")
+    ) {
+      winSplashEl.classList.add("is-content-out");
+      await waitMs(getSplashContentOutWaitMs(true));
+    }
+
+    setWinSplashMode("day-chest");
+    winSplashEl.classList.remove(
+      "is-content-in",
+      "is-content-out",
+      "is-title-in",
+      "is-progress-tick",
+      "is-claim-in",
+      "is-day-rewards",
+      "is-day-rewards-in"
+    );
+
+    dayChestKeepClosedMark = toCount;
+    requestAnimationFrame(() => {
+      winSplashEl.classList.add("is-content-in");
+      dayChestSplashChestEl?.classList.add("is-in");
+      if (mounted) {
+        updateDayProgressEl(
+          mounted.progressEl,
+          fromCount,
+          mounted.month.days
+        );
+        updateDayPageChests(mounted.progressEl, fromCount);
+      }
+    });
+    await waitMs(WIN_SPLASH_TASKS_CONTENT_MS);
+    dayChestSplashChestEl?.classList.remove("is-in");
+    dayChestSplashChestEl?.classList.add("is-ready");
+    dayChestSplashDotsEl?.classList.add("is-in");
+    tapsEnabled = true;
+    winSplashEl.addEventListener("click", onTap);
+    scheduleIdleShake();
+    if (mounted) runDayProgressSparks(mounted.progressEl);
+
+    const progressPromise = mounted
+      ? animateDayProgressBar(
+          mounted.progressEl,
+          fromCount,
+          toCount,
+          mounted.month.days,
+          mounted.subtitle,
+          mounted.month
+        )
+      : Promise.resolve();
+    await Promise.all([progressPromise, waitMs(WIN_SPLASH_TASKS_CONTENT_MS)]);
+
+    try {
+      await tapGate.promise;
+    } finally {
+      tapsEnabled = false;
+      winSplashEl.removeEventListener("click", onTap);
+      window.clearTimeout(idleShakeTimer);
+    }
+
+    if (dayChestSplashChestEl) {
+      dayChestSplashChestEl.src = "assets/home-chest-open.png?v=2";
+      dayChestSplashChestEl.classList.remove("is-opening");
+      void dayChestSplashChestEl.offsetWidth;
+      dayChestSplashChestEl.classList.add("is-opening");
+      window.setTimeout(() => {
+        dayChestSplashChestEl.classList.remove("is-opening");
+      }, DAY_CHEST_OPEN_MS);
+    }
+    applyDayChestStarAppearOrigin();
+    if (dayChestSplashStarEl) void dayChestSplashStarEl.offsetWidth;
+    dayChestSplashStarEl?.classList.add("is-in");
+    await waitMs(DAY_CHEST_REWARDS_DELAY_MS);
+    if (winSplashBodyDayClaimEl) winSplashBodyDayClaimEl.hidden = false;
+    winSplashEl.classList.add("is-day-rewards");
+    requestAnimationFrame(() => {
+      applyDayClaimRewardsAppearOrigin();
+      winSplashEl.classList.add("is-day-rewards-in");
+    });
+
+    await new Promise((resolve) => {
+      const tick = () => {
+        if (readDayClaimRewardsScale() >= 0.8) resolve();
+        else requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    });
+
+    winSplashEl.classList.add("is-content-out");
+    await waitMs(getSplashContentOutWaitMs(true));
+    if (winSplashBodyDayChestEl) winSplashBodyDayChestEl.hidden = true;
+    winSplashEl.classList.remove("is-content-out");
+    winSplashEl.classList.add("win-splash--day-claim");
+    winSplashEl.classList.remove("win-splash--day-chest");
+
+    await new Promise((resolve) => {
+      const rewards = document.querySelector(".day-claim-splash__rewards");
+      let settled = false;
+      const finish = () => {
+        if (settled) return;
+        settled = true;
+        rewards?.removeEventListener("animationend", onEnd);
+        resolve();
+      };
+      const onEnd = (event) => {
+        if (event.target !== rewards) return;
+        if (event.animationName !== "day-claim-splash-rewards-in") return;
+        finish();
+      };
+      rewards?.addEventListener("animationend", onEnd);
+      window.setTimeout(finish, DAY_CHEST_REWARDS_MS);
+    });
+
+    winSplashEl.classList.add("is-claim-in");
+    await waitMs(WIN_SPLASH_TASKS_CONTENT_MS);
+
+    await new Promise((resolve) => {
+      const onClaim = (event) => {
+        event.preventDefault();
+        winSplashDayClaimCtaEl?.removeEventListener("click", onClaim);
+        resolve();
+      };
+      winSplashDayClaimCtaEl?.addEventListener("click", onClaim);
+    });
+
+    dayProgressHeldCount = null;
+    updateDayProgressBars();
+    dayChestRewardFlyPromise = flyDayChestRewards();
+    await waitMs(DAY_CHEST_CLAIM_FADE_DELAY_MS);
+  }
+
+  async function flyDayChestRewards() {
+    const energyTarget = energyBadgeEl?.querySelector(".energy-badge__icon");
+    const coinTarget = coinBadgeEl?.querySelector(".energy-badge__icon");
+    const energyStart =
+      Number.parseInt(energyBadgeValueEl?.textContent || "0", 10) || 0;
+    const flyJobs = [];
+
+    if (dayClaimSplashEnergyEl) {
+      flyJobs.push(
+        runCoinsToBadgeAnimation(dayClaimSplashEnergyEl, {
+          targetIcon: energyTarget,
+          src: ENERGY_FLY_SRC,
+          count: DAY_CHEST_REWARD_ENERGY,
+        }).firstArrival.then(() =>
+          animateEnergyBadgeTo(energyStart + DAY_CHEST_REWARD_ENERGY)
+        )
+      );
+    }
+    if (dayClaimSplashCoinsEl) {
+      flyJobs.push(
+        runCoinsToBadgeAnimation(dayClaimSplashCoinsEl, {
+          targetIcon: coinTarget,
+          src: COIN_FLY_SRC,
+        }).firstArrival.then(() => animateCoinBadgeCounter(DAY_CHEST_REWARD_COINS))
+      );
+    }
+
+    await Promise.all(flyJobs);
+  }
+
+  async function finishDayProgressAfterSplash() {
+    if (dayProgressHeldCount == null) return;
+    const fromCount = dayProgressHeldCount;
+    const toCount = getDayGuessedCount(dayProgressHeldMonth);
+    const month = getDayPageMonth(dayProgressHeldMonth);
+    const progressEl = document.querySelector("#day-page .game-home-day__progress");
+    const subtitle = document.querySelector("#day-page .day-page__rewards-subtitle");
+
+    if (fromCount !== toCount && !shouldShowDayChestSplash()) {
+      await animateDayProgressBar(
+        progressEl,
+        fromCount,
+        toCount,
+        month.days,
+        subtitle,
+        month
+      );
+    }
+
+    dayProgressHeldCount = null;
+    updateDayProgressBars();
+  }
+
   async function finishSplashTowardResult(normalWordPromise, options = {}) {
     const { contentAlreadyOut = false } = options;
 
@@ -11568,7 +12596,7 @@
         await waitMs(getSplashContentOutWaitMs(true));
       }
 
-      if (!dayWordResultSplashActive && isThematicWordEnabled()) {
+      if (isThematicWordEnabled()) {
         await playThematicSplashAnimation({ towardNext: showTasksSplash });
       } else if (showSecondarySplash) {
         await playNotifySplashAnimation({ towardNext: showTasksSplash });
@@ -11581,11 +12609,34 @@
 
     if (dayWordResultSplashActive) {
       hideDayGameNow();
+      if (shouldShowDayChestSplash()) {
+        await playDayChestRewardFlow();
+      }
+    }
+
+    const dayChestFlyPromise = dayChestRewardFlyPromise;
+    dayChestRewardFlyPromise = null;
+
+    if (dayWordResultSplashActive && shouldShowDayChestSplash()) {
+      dayProgressHeldCount = null;
+      dayChestKeepClosedMark = null;
+      updateDayProgressBars();
     }
 
     await fadeWinSplashOut();
 
-    if (dayWordResultSplashActive) return;
+    if (dayWordResultSplashActive) {
+      await waitMs(
+        WIN_SPLASH_FADE_MS -
+          Math.round(WIN_SPLASH_FADE_MS * WIN_SPLASH_RESULT_AT)
+      );
+      await flipHeldDayPageCell();
+      if (dayChestFlyPromise) await dayChestFlyPromise;
+      dayChestKeepClosedMark = null;
+      updateDayProgressBars();
+      await finishDayProgressAfterSplash();
+      return;
+    }
 
     if (normalWordPromise) {
       await normalWordPromise;
@@ -12342,6 +13393,7 @@
   initDayPage();
   initDayGame();
   updateDayProgressBars();
+  startDayProgressSparks();
   updateHomeDaySubtitle();
   window.clearInterval(homeDaySubtitleTimer);
   homeDaySubtitleTimer = window.setInterval(updateHomeDaySubtitle, 1000);
