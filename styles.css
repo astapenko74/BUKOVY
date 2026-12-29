@@ -8188,16 +8188,39 @@ button {
   background: #1c1c1e;
 }
 
-#day-game-grid.is-retry-clear .cell-board-face--from {
+#day-game-grid.is-retry-clear .cell-board-face--from,
+#day-game-grid.is-open-from-empty .cell-board-face--from {
   background: var(--neutral-1);
 }
 
-.day-game .cell.is-retry-back-hidden .cell-board-face--to {
-  visibility: hidden;
+#day-game-grid.is-board-face-flat .cell-board-face--to,
+#day-game-grid.is-board-face-flat .cell-inner,
+#day-game-grid.is-board-face-flat .cell-front,
+#day-game-grid.is-board-face-flat .cell-back {
+  transform-style: flat;
+  -webkit-transform-style: flat;
 }
 
-#day-game-grid.is-retry-reset .cell-board-flip,
-#day-game-grid.is-retry-reset .cell-inner {
+#day-game-grid.is-board-face-flat .cell-inner {
+  transform: none;
+  transition: none;
+}
+
+#day-game-grid.is-board-face-flat .cell-inner.flipped .cell-front,
+#day-game-grid.is-board-face-flat .cell-inner:not(.flipped) .cell-back {
+  display: none;
+}
+
+#day-game-grid.is-board-face-flat .cell-back {
+  transform: none;
+  backface-visibility: visible;
+  -webkit-backface-visibility: visible;
+}
+
+#day-game-grid.is-cell-transition-frozen .cell-board-flip,
+#day-game-grid.is-cell-transition-frozen .cell-inner,
+#day-game-grid.is-cell-transition-frozen .cell-front,
+#day-game-grid.is-cell-transition-frozen .cell-back {
   transition: none;
 }
 

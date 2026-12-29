@@ -10079,6 +10079,36 @@
     dayGameBoardFlipWaitTimer = 0;
   }
 
+  function dayGameSnapshotHasEnteredLetters(snapshot) {
+    if (!snapshot) return false;
+    if (snapshot.submitted.length > 0) return true;
+    return snapshot.board.some((row) => row.some(Boolean));
+  }
+
+  function prepareDayGameOpenFromEmpty() {
+    if (!dayGameGridEl) return;
+    dayGameGridEl.classList.add("is-open-from-empty", "is-board-face-flat");
+  }
+
+  function freezeDayGameCellTransitions() {
+    if (!dayGameGridEl) return;
+    dayGameGridEl.classList.add("is-cell-transition-frozen");
+    void dayGameGridEl.offsetWidth;
+  }
+
+  function unfreezeDayGameCellTransitions() {
+    if (!dayGameGridEl) return;
+    void dayGameGridEl.offsetWidth;
+    dayGameGridEl.classList.remove("is-cell-transition-frozen");
+  }
+
+  function clearDayGameOpenFromEmpty() {
+    if (!dayGameGridEl) return;
+    freezeDayGameCellTransitions();
+    dayGameGridEl.classList.remove("is-open-from-empty", "is-board-face-flat");
+    unfreezeDayGameCellTransitions();
+  }
+
   function setDayGameBoardRevealed(revealed, instant) {
     if (!dayGameGridEl) return;
     if (instant) dayGameGridEl.classList.add("is-board-flip-instant");
@@ -10121,6 +10151,7 @@
       dayGameBoardFlipWaitTimer = window.setTimeout(() => {
         dayGameBoardFlipWaitTimer = 0;
         dayGameBoardFlipping = false;
+        if (toRevealed) clearDayGameOpenFromEmpty();
         updateDayGameActionKeys();
         resolve();
       }, totalMs);
@@ -10130,7 +10161,7 @@
   async function playDayGameRetryClearFlip() {
     if (!dayGameGridEl) return;
 
-    dayGameGridEl.classList.add("is-retry-clear");
+    dayGameGridEl.classList.add("is-retry-clear", "is-board-face-flat");
     resetDayGameKeyboard();
     clearDayGameBoardFlipTimers();
 
@@ -10143,12 +10174,9 @@
         for (let row = 0; row < ROWS; row += 1) {
           const col = step - row;
           if (col < 0 || col >= COLS) continue;
-          const cell = dayGameGetCell(row, col);
-          cell?.querySelector(".cell-board-flip")?.classList.remove("is-revealed");
-          const hideTimer = window.setTimeout(() => {
-            cell?.classList.add("is-retry-back-hidden");
-          }, DAY_GAME_BOARD_FLIP_MS / 2);
-          dayGameBoardFlipTimers.push(hideTimer);
+          dayGameGetCell(row, col)
+            ?.querySelector(".cell-board-flip")
+            ?.classList.remove("is-revealed");
         }
       }, step * DAY_GAME_BOARD_FLIP_STAGGER_MS);
       dayGameBoardFlipTimers.push(timer);
@@ -10163,17 +10191,11 @@
       }, totalMs);
     });
 
-    dayGameGridEl.classList.add("is-retry-reset");
-    void dayGameGridEl.offsetWidth;
+    freezeDayGameCellTransitions();
     resetDayGameBoard();
-    for (let row = 0; row < ROWS; row += 1) {
-      for (let col = 0; col < COLS; col += 1) {
-        dayGameGetCell(row, col)?.classList.remove("is-retry-back-hidden");
-      }
-    }
     setDayGameBoardRevealed(true, true);
-    void dayGameGridEl.offsetWidth;
-    dayGameGridEl.classList.remove("is-retry-reset", "is-retry-clear");
+    dayGameGridEl.classList.remove("is-retry-clear", "is-board-face-flat");
+    unfreezeDayGameCellTransitions();
     dayGameBoardFlipping = false;
     updateDayGameActionKeys();
   }
@@ -10270,6 +10292,7 @@
     dayGameBoardFlipping = false;
     dayGameClosePending = false;
     setDayGameBoardRevealed(false, true);
+    clearDayGameOpenFromEmpty();
     dayGameEl.classList.remove("is-open", "is-closing");
     dayGameEl.hidden = true;
     dayGameEl.setAttribute("aria-hidden", "true");
@@ -10288,8 +10311,12 @@
         dayGamePlayDay + " " + getDayPageMonth(dayGamePlayMonthId).genitive;
     }
 
-    if (getActiveDayWordSnapshot()) restoreDayGameSnapshot();
+    const snapshot = getActiveDayWordSnapshot();
+    if (snapshot) restoreDayGameSnapshot();
     else resetDayGameBoard();
+
+    if (dayGameSnapshotHasEnteredLetters(snapshot)) prepareDayGameOpenFromEmpty();
+    else clearDayGameOpenFromEmpty();
 
     setDayGameBoardRevealed(false, true);
     dayGameEl.hidden = false;
@@ -10317,6 +10344,7 @@
     saveDayGameSnapshot();
     window.clearTimeout(dayGameCloseTimer);
     dayGameClosePending = true;
+    clearDayGameOpenFromEmpty();
     void playDayGameBoardFlip(false);
     dayGameEl.classList.add("is-closing");
     dayGameEl.classList.remove("is-open");
