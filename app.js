@@ -8528,7 +8528,11 @@
 
   function dayPageCellState(day, outside) {
     if (outside) return "outside";
-    if (day < DAY_PAGE_TODAY) return day <= 2 ? "missed" : "guessed";
+    if (day < DAY_PAGE_TODAY) {
+      return day <= 2 || day === 7 || day === 10 || day === 11 || day === 12 || day === 15
+        ? "missed"
+        : "guessed";
+    }
     if (day === DAY_PAGE_TODAY) return "today";
     return "future";
   }
@@ -8565,28 +8569,38 @@
 
     const marks = steps.map((step) => {
       const rect = step.getBoundingClientRect();
-      return { left: rect.left, right: rect.right };
+      return {
+        left: rect.left,
+        right: rect.right,
+        center: (rect.left + rect.right) / 2,
+      };
     });
 
     const clamped = Math.max(0, Math.min(DAY_PROGRESS_MAX, guessed));
     let fillRight = trackRect.left;
 
-    if (clamped >= DAY_PROGRESS_MAX) {
-      fillRight = marks[marks.length - 1].right;
-    } else {
+    if (clamped > 0) {
       let markIndex = 0;
       for (let index = 1; index < DAY_PROGRESS_MARKS.length; index += 1) {
         if (clamped >= DAY_PROGRESS_MARKS[index]) markIndex = index;
       }
 
       if (clamped === DAY_PROGRESS_MARKS[markIndex]) {
-        fillRight = markIndex === 0 ? trackRect.left : marks[markIndex].right;
+        fillRight = marks[markIndex].center;
       } else {
-        const from = markIndex === 0 ? trackRect.left : marks[markIndex].right;
-        const to = marks[markIndex + 1].left;
-        const span = DAY_PROGRESS_MARKS[markIndex + 1] - DAY_PROGRESS_MARKS[markIndex];
-        const t = span > 0 ? (clamped - DAY_PROGRESS_MARKS[markIndex]) / span : 0;
-        fillRight = from + (to - from) * t;
+        const fromMark = DAY_PROGRESS_MARKS[markIndex];
+        const toMark = DAY_PROGRESS_MARKS[markIndex + 1];
+        const exitDay = fromMark + 1;
+        const arriveDay = toMark - 1;
+        if (clamped <= exitDay) {
+          fillRight = marks[markIndex].right;
+        } else {
+          const span = arriveDay - exitDay;
+          const t = span > 0 ? (clamped - exitDay) / span : 1;
+          fillRight =
+            marks[markIndex].right +
+            (marks[markIndex + 1].left - marks[markIndex].right) * t;
+        }
       }
     }
 
