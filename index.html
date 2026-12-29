@@ -10,7 +10,7 @@
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <title>5 букв</title>
-    <link rel="stylesheet" href="styles.css?v=382" />
+    <link rel="stylesheet" href="styles.css?v=386" />
   </head>
   <body>
     <div class="viewport-gate" id="viewport-gate">
@@ -1186,20 +1186,6 @@
                       </select>
                     </label>
                     <div class="profile-field profile-field--switch">
-                      <span class="profile-field__label">Монеты за слова</span>
-                      <label class="win-switch">
-                        <input
-                          class="win-switch__input"
-                          id="word-coins-switch"
-                          type="checkbox"
-                          role="switch"
-                          aria-label="Монеты за слова"
-                          checked
-                        />
-                        <span class="win-switch__track" aria-hidden="true"></span>
-                      </label>
-                    </div>
-                    <div class="profile-field profile-field--switch">
                       <span class="profile-field__label">Тематическое слово</span>
                       <label class="win-switch">
                         <input
@@ -1491,6 +1477,25 @@
             </div>
             </div>
           </div>
+        </section>
+
+        <section class="day-game" id="day-game" hidden aria-hidden="true" aria-label="Слово дня">
+          <div class="day-game__nav">
+            <button class="day-back-btn day-game__back" id="day-game-back" type="button" aria-label="Назад">
+              <img src="assets/day-back.svg" width="12" height="24" alt="" draggable="false" />
+            </button>
+            <div class="day-game__heading">
+              <h1 class="day-game__title">Слово дня</h1>
+              <p class="day-game__date" id="day-game-date">17 ноября</p>
+            </div>
+          </div>
+          <div class="grid-area day-game__grid-area" id="day-game-grid-area">
+            <div class="grid" id="day-game-grid" role="grid" aria-label="Игровое поле"></div>
+          </div>
+          <div class="keyboard day-game__keyboard" id="day-game-keyboard" role="group" aria-label="Клавиатура"></div>
+          <button class="day-game__check is-disabled" id="day-game-check" type="button" disabled>
+            Проверить
+          </button>
         </section>
 
         <div class="tooltip" id="tooltip" role="status" aria-live="polite"></div>
@@ -2277,6 +2282,6 @@
       </div>
     </div>
 
-    <script src="app.js?v=326"></script
+    <script src="app.js?v=331"></script>
   </body>
 </html>

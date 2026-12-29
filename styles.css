@@ -5622,6 +5622,11 @@ button {
   pointer-events: auto;
 }
 
+.win-splash.is-day-word-result {
+  top: 0;
+  z-index: 140;
+}
+
 .win-splash.is-fading-in {
   transition: opacity 600ms ease-in;
   opacity: 1;
@@ -7916,4 +7921,156 @@ button {
 
 .day-page__rewards .game-home-day__progress {
   margin-top: 24px;
+}
+
+/* ——— Слово дня: игровое поле ——— */
+.app.is-day-page-open > .header .nav-row__badges,
+.app.is-day-game-open > .header .nav-row__badges {
+  transition: opacity 300ms cubic-bezier(0.2, 0, 0.4, 0.9);
+}
+
+.app.is-day-game-open > .header .nav-row__badges {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.app.is-day-game-open .tooltip {
+  z-index: 140;
+}
+
+.day-game {
+  position: absolute;
+  inset: 0;
+  z-index: 120;
+  display: flex;
+  flex-direction: column;
+  padding-top: env(safe-area-inset-top, 0px);
+  background: #1c1c1e;
+  overflow: hidden;
+  transform: translateY(100%);
+  transition: transform 500ms cubic-bezier(0.4, 0.1, 0.2, 1);
+  pointer-events: none;
+  visibility: hidden;
+}
+
+.day-game[hidden] {
+  display: none !important;
+}
+
+.day-game.is-open,
+.day-game.is-closing {
+  pointer-events: auto;
+  visibility: visible;
+}
+
+.day-game.is-open:not(.is-closing) {
+  transform: translateY(0);
+}
+
+.day-game.is-closing {
+  transform: translateY(100%);
+  transition: transform 300ms cubic-bezier(0.4, 0, 1, 1);
+}
+
+.day-game__nav {
+  position: relative;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 44px;
+  padding: 0 var(--side-margin);
+}
+
+.day-game__back {
+  position: absolute;
+  left: var(--side-margin);
+  top: 10px;
+  margin: 0;
+  z-index: 1;
+}
+
+.day-game__heading {
+  padding: 0 40px;
+  text-align: center;
+}
+
+.day-game__title {
+  margin: 0;
+  height: 20px;
+  font-family: "SF Pro Text", -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 20px;
+  color: #ffffff;
+}
+
+.day-game__date {
+  margin: 0;
+  height: 16px;
+  font-family: "SF Pro Text", -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 16px;
+  color: #9299a2;
+}
+
+.day-game__grid-area {
+  margin: 20px var(--side-margin) 32px;
+}
+
+.day-game__keyboard {
+  padding: 0 var(--side-margin);
+  gap: 8px;
+}
+
+.day-game__keyboard .kb-row {
+  gap: 4px;
+}
+
+.day-game__keyboard .kb-row--middle {
+  padding: 0;
+}
+
+.day-game__keyboard .key {
+  height: 44px;
+  flex: 1;
+  border-radius: 8px;
+}
+
+.day-game__keyboard .key--action {
+  flex: 1;
+}
+
+.day-game__check {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 56px;
+  margin: 24px var(--side-margin) 48px;
+  border-radius: 16px;
+  background: #333335;
+  color: rgba(255, 255, 255, 0.4);
+  font-family: "SF Pro Text", -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 20px;
+  letter-spacing: -0.41px;
+  text-transform: uppercase;
+  -webkit-tap-highlight-color: transparent;
+  transition: background 120ms, color 120ms, transform 80ms;
+}
+
+.day-game__check.is-enabled {
+  background: #ffdd2d;
+  color: #1c1c1e;
+}
+
+.day-game__check.is-enabled:active {
+  background: #ffcd33;
+}
+
+.day-game__check.is-pressed.is-enabled {
+  transform: scale(0.96);
 }
