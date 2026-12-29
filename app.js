@@ -8584,9 +8584,22 @@
   let todayWordResult = "open";
   let todayWordRetry = false;
   let todayWordDateKey = "";
+  let todayWordHistory = null;
   let dayWordSessionActive = false;
   let dayWordInProgress = false;
   let homeDaySubtitleTimer = 0;
+  const dayHistorySheetEl = document.getElementById("day-history-sheet");
+  const dayHistorySheetBackdropEl = document.getElementById("day-history-sheet-backdrop");
+  const dayHistorySheetPanelEl = document.getElementById("day-history-sheet-panel");
+  const dayHistorySheetBarEl = document.getElementById("day-history-sheet-bar");
+  const dayHistorySheetTitleEl = document.getElementById("day-history-sheet-title");
+  const dayHistorySheetSubtitleEl = document.getElementById("day-history-sheet-subtitle");
+  const dayHistorySheetGridEl = document.getElementById("day-history-sheet-grid");
+  const dayHistorySheetLearnEl = document.getElementById("day-history-sheet-learn");
+  const dayHistorySheetShareEl = document.getElementById("day-history-sheet-share");
+  let dayHistorySheetMonthId = DAY_PAGE_CURRENT_MONTH;
+  let dayHistorySheetDay = DAY_PAGE_TODAY;
+  const DAY_HISTORY_DEMO_GUESSES = ["СЛОВО", "ПАЛКА", "ВЕТЕР", "ВКЛАД"];
   const dayGameEl = document.getElementById("day-game");
   const dayGameGridEl = document.getElementById("day-game-grid");
   const dayGameGridAreaEl = document.getElementById("day-game-grid-area");
@@ -8638,6 +8651,7 @@
     todayWordRetry = false;
     dayWordInProgress = false;
     dayGameSnapshot = null;
+    todayWordHistory = null;
   }
 
   function isTodayWordPlayable() {
@@ -8688,6 +8702,7 @@
         retry: false,
         inProgress: false,
         snapshot: null,
+        history: null,
       };
     }
     return pastDayWordStates[key];
@@ -8858,6 +8873,10 @@
         dayGamePlayDay = day;
         openDayGame();
       }
+      return;
+    }
+    if (getDayPageCtaState(state) === "history") {
+      openDayHistorySheet(dayPageMonthId, day);
       return;
     }
     if (state === "today" && isDayWordPlayable(dayPageMonthId, day)) {
@@ -9614,10 +9633,280 @@
       return;
     }
 
+    closeDayHistorySheet({ animateClose: false });
+
     dayPageEl.classList.add("is-closing");
     dayPageEl.classList.remove("is-open");
     window.clearTimeout(dayPageCloseTimer);
     dayPageCloseTimer = window.setTimeout(finishDayPageClose, DAY_PAGE_CLOSE_MS);
+  }
+
+  function isDayHistorySheetOpen() {
+    return (
+      dayHistorySheetEl?.classList.contains("is-open") ||
+      dayHistorySheetEl?.classList.contains("is-closing") ||
+      false
+    );
+  }
+
+  function captureDayGameHistory() {
+    return {
+      submitted: dayGameSubmitted.map((item) => ({
+        guess: item.guess,
+        status: item.status.slice(),
+      })),
+    };
+  }
+
+  function saveDayWordHistory() {
+    const history = captureDayGameHistory();
+    if (isTodayDayWord(dayGamePlayMonthId, dayGamePlayDay)) {
+      todayWordHistory = history;
+      return;
+    }
+    getPastDayWordState(dayGamePlayMonthId, dayGamePlayDay).history = history;
+  }
+
+  function buildDemoDayWordHistory() {
+    return {
+      submitted: DAY_HISTORY_DEMO_GUESSES.map((guess) => ({
+        guess: guess,
+        status: evaluateGuess(guess),
+      })),
+    };
+  }
+
+  function getDayWordHistory(monthId, day) {
+    if (isTodayDayWord(monthId, day)) {
+      return todayWordHistory || buildDemoDayWordHistory();
+    }
+    return getPastDayWordState(monthId, day).history || buildDemoDayWordHistory();
+  }
+
+  function getDayHistorySubtitle(history) {
+    const attempts = history?.submitted?.length || 0;
+    const lastGuess = history?.submitted?.[attempts - 1]?.guess || "";
+    if (lastGuess !== ANSWER) return "Не смогли отгадать";
+
+    const subtitles = {
+      1: "Отгадали с 1 попытки",
+      2: "Отгадали со 2 попытки",
+      3: "Отгадали с 3 попытки",
+      4: "Отгадали с 4 попытки",
+      5: "Отгадали с 5 попытки",
+      6: "Отгадали с 6 попытки",
+    };
+
+    return subtitles[attempts] ?? "Не смогли отгадать";
+  }
+
+  function renderDayHistorySheetGrid(history) {
+    if (!dayHistorySheetGridEl) return;
+
+    dayHistorySheetGridEl.innerHTML = "";
+    const submitted = history?.submitted || [];
+
+    for (let row = 0; row < ROWS; row += 1) {
+      const rowEl = document.createElement("div");
+      rowEl.className = "grid-row";
+      rowEl.dataset.row = String(row);
+      const item = submitted[row];
+
+      for (let col = 0; col < COLS; col += 1) {
+        const cell = document.createElement("div");
+        cell.className = "cell";
+        cell.dataset.row = String(row);
+        cell.dataset.col = String(col);
+
+        if (item) {
+          const letter = item.guess[col] || "";
+          const status = item.status[col] || "absent";
+          cell.classList.add("filled");
+          cell.innerHTML =
+            '<div class="cell-inner flipped"><div class="cell-front">' +
+            letter +
+            '</div><div class="cell-back ' +
+            status +
+            '">' +
+            letter +
+            "</div></div>";
+        } else {
+          cell.innerHTML =
+            '<div class="cell-inner"><div class="cell-front"></div><div class="cell-back"></div></div>';
+        }
+
+        rowEl.appendChild(cell);
+      }
+
+      dayHistorySheetGridEl.appendChild(rowEl);
+    }
+  }
+
+  function updateDayHistorySheetContent() {
+    const history = getDayWordHistory(dayHistorySheetMonthId, dayHistorySheetDay);
+    const isThematicWord = isDayPageThematicGuessed(
+      dayHistorySheetDay,
+      dayHistorySheetMonthId
+    );
+    const guessedWord =
+      history?.submitted?.[history.submitted.length - 1]?.guess || ANSWER;
+
+    if (dayHistorySheetTitleEl) {
+      dayHistorySheetTitleEl.textContent = guessedWord.toUpperCase();
+    }
+    if (dayHistorySheetSubtitleEl) {
+      dayHistorySheetSubtitleEl.textContent = getDayHistorySubtitle(history);
+    }
+    if (dayHistorySheetLearnEl) {
+      dayHistorySheetLearnEl.hidden = !isThematicWord;
+    }
+    renderDayHistorySheetGrid(history);
+  }
+
+  function finishDayHistorySheetClose() {
+    dayHistorySheetEl?.classList.remove("is-closing");
+    dayHistorySheetBackdropEl?.classList.remove("is-closing");
+    dayHistorySheetPanelEl?.classList.remove("is-dragging");
+    if (dayHistorySheetPanelEl) {
+      dayHistorySheetPanelEl.style.transform = "";
+    }
+    if (dayHistorySheetEl) {
+      dayHistorySheetEl.hidden = true;
+      dayHistorySheetEl.setAttribute("aria-hidden", "true");
+    }
+    if (dayHistorySheetBackdropEl) {
+      dayHistorySheetBackdropEl.hidden = true;
+      dayHistorySheetBackdropEl.setAttribute("aria-hidden", "true");
+    }
+  }
+
+  function openDayHistorySheet(monthId, day) {
+    if (
+      !dayHistorySheetEl ||
+      !dayHistorySheetBackdropEl ||
+      !dayHistorySheetPanelEl ||
+      isDayHistorySheetOpen()
+    ) {
+      return;
+    }
+
+    dayHistorySheetMonthId = monthId;
+    dayHistorySheetDay = day;
+    updateDayHistorySheetContent();
+
+    dayHistorySheetEl.hidden = false;
+    dayHistorySheetBackdropEl.hidden = false;
+    dayHistorySheetEl.classList.remove("is-closing");
+    dayHistorySheetBackdropEl.classList.remove("is-closing");
+    dayHistorySheetPanelEl.classList.remove("is-dragging");
+    dayHistorySheetPanelEl.style.transform = "";
+    dayHistorySheetEl.setAttribute("aria-hidden", "false");
+    dayHistorySheetBackdropEl.setAttribute("aria-hidden", "false");
+    setAppSheetChrome(true);
+
+    requestAnimationFrame(() => {
+      dayHistorySheetEl.classList.add("is-open");
+      dayHistorySheetBackdropEl.classList.add("is-visible");
+    });
+  }
+
+  function closeDayHistorySheet(options = {}) {
+    if (!dayHistorySheetEl || !dayHistorySheetBackdropEl) return;
+    if (
+      !dayHistorySheetEl.classList.contains("is-open") &&
+      !dayHistorySheetEl.classList.contains("is-closing")
+    ) {
+      return;
+    }
+
+    const animateClose = options.animateClose !== false;
+
+    dayHistorySheetBackdropEl.classList.remove("is-visible");
+    setAppSheetChrome(false, animateClose);
+
+    if (animateClose) {
+      dayHistorySheetEl.classList.add("is-closing");
+      dayHistorySheetEl.classList.remove("is-open");
+      dayHistorySheetBackdropEl.classList.add("is-closing");
+      dayHistorySheetPanelEl?.classList.remove("is-dragging");
+      if (dayHistorySheetPanelEl) {
+        dayHistorySheetPanelEl.style.transform = "";
+      }
+      window.setTimeout(finishDayHistorySheetClose, RESULT_SHEET_CLOSE_MS);
+      return;
+    }
+
+    dayHistorySheetEl.classList.remove("is-open", "is-closing");
+    dayHistorySheetBackdropEl.classList.remove("is-visible", "is-closing");
+    finishDayHistorySheetClose();
+  }
+
+  function initDayHistorySheet() {
+    let dragStartY = 0;
+    let isDragging = false;
+    let activePointerId = null;
+
+    const finishDrag = (clientY) => {
+      if (!isDragging || !dayHistorySheetPanelEl) return;
+      isDragging = false;
+      activePointerId = null;
+      dayHistorySheetPanelEl.classList.remove("is-dragging");
+
+      const delta = Math.max(0, clientY - dragStartY);
+      if (delta > dayHistorySheetPanelEl.offsetHeight * 0.25) {
+        dayHistorySheetPanelEl.style.transform = "";
+        closeDayHistorySheet({ animateClose: true });
+        return;
+      }
+
+      dayHistorySheetPanelEl.style.transform = "";
+    };
+
+    dayHistorySheetBackdropEl?.addEventListener("click", () => {
+      closeDayHistorySheet({ animateClose: true });
+    });
+
+    dayHistorySheetEl?.addEventListener("click", (event) => {
+      if (event.target === dayHistorySheetEl) {
+        closeDayHistorySheet({ animateClose: true });
+      }
+    });
+
+    dayHistorySheetBarEl?.addEventListener("pointerdown", (event) => {
+      if (!isDayHistorySheetOpen() || !dayHistorySheetPanelEl) return;
+      isDragging = true;
+      activePointerId = event.pointerId;
+      dragStartY = event.clientY;
+      dayHistorySheetPanelEl.classList.add("is-dragging");
+      dayHistorySheetBarEl.setPointerCapture(event.pointerId);
+      event.preventDefault();
+    });
+
+    dayHistorySheetBarEl?.addEventListener("pointermove", (event) => {
+      if (!isDragging || event.pointerId !== activePointerId || !dayHistorySheetPanelEl) {
+        return;
+      }
+      const offset = Math.max(0, event.clientY - dragStartY);
+      dayHistorySheetPanelEl.style.transform = "translateY(" + offset + "px)";
+    });
+
+    dayHistorySheetBarEl?.addEventListener("pointerup", (event) => {
+      if (event.pointerId !== activePointerId) return;
+      finishDrag(event.clientY);
+    });
+
+    dayHistorySheetBarEl?.addEventListener("pointercancel", (event) => {
+      if (event.pointerId !== activePointerId) return;
+      finishDrag(event.clientY);
+    });
+
+    dayHistorySheetShareEl?.addEventListener("click", (event) => {
+      event.preventDefault();
+    });
+
+    dayHistorySheetLearnEl?.addEventListener("click", (event) => {
+      event.preventDefault();
+    });
   }
 
   function initDayPage() {
@@ -10045,6 +10334,7 @@
     if (result.won) {
       dayGameOver = true;
       setActiveDayWordInProgress(false);
+      saveDayWordHistory();
       setActiveDayWordSnapshot(null);
       lastResultAttempts = dayGameCurRow + 1;
       dayProgressHeldMonth = dayGamePlayMonthId;
@@ -13638,6 +13928,7 @@
   homeDaySubtitleTimer = window.setInterval(updateHomeDaySubtitle, 1000);
   window.addEventListener("resize", updateDayProgressBars);
   initResultSheet();
+  initDayHistorySheet();
   initTaskSheet();
   initRaffleBuySheet();
   initOnboardingRulesSheet();
