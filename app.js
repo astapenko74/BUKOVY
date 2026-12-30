@@ -78,9 +78,16 @@
   const DAY_CHEST_MARKS = [5, 10, 20, 30];
   const DAY_CHEST_REWARD_ENERGY = 3;
   const DAY_CHEST_REWARD_COINS = 100;
-  const DAY_CHEST_IDLE_SHAKE_MS = 5000;
+  const DAY_CHEST_IDLE_SHAKE_MS = 2000;
+  const DAY_CHEST_FIRST_SHAKE_MS = 600;
   const DAY_CHEST_SHAKE_MS = 500;
-  const DAY_CHEST_TAP_COUNT = 4;
+  const DAY_CHEST_VALUE_OUT_MS = 600;
+  const DAY_CHEST_VALUE_OUT_STIFFNESS = 324;
+  const DAY_CHEST_VALUE_OUT_DAMPING = 20;
+  const DAY_CHEST_VALUE_OUT_MASS = 1;
+  const DAY_CHEST_CTA_OUT_MS = 400;
+  const DAY_CHEST_FLY_EXIT_AT = 0.6;
+  const DAY_CHEST_REWARD_EXIT_MS = 600;
   const DAY_CHEST_GLOW_MS = 2500;
   const DAY_CHEST_OPEN_MS = 1250;
   const DAY_CHEST_REWARDS_MS = 1250;
@@ -142,14 +149,25 @@
   );
   const dayChestSplashChestEl = document.getElementById("day-chest-splash-chest");
   const dayChestSplashStarEl = document.getElementById("day-chest-splash-star");
-  const dayChestSplashDotsEl = document.getElementById("day-chest-splash-dots");
-  const dayChestSplashHintEl = document.getElementById("day-chest-splash-hint");
+  const dayChestSplashOpenEl = document.getElementById("day-chest-splash-open");
   const dayClaimSplashEnergyEl = document.getElementById(
     "day-claim-splash-energy"
   );
   const dayClaimSplashCoinsEl = document.getElementById("day-claim-splash-coins");
   const winSplashDayClaimCtaEl = document.getElementById(
     "win-splash-day-claim-cta"
+  );
+  const winSplashDayClaimEnergyValueEl = document.getElementById(
+    "win-splash-day-claim-energy-value"
+  );
+  const winSplashDayClaimCoinValueEl = document.getElementById(
+    "win-splash-day-claim-coin-value"
+  );
+  const winSplashDayClaimEnergyBadgeEl = document.getElementById(
+    "win-splash-day-claim-energy-badge"
+  );
+  const winSplashDayClaimCoinBadgeEl = document.getElementById(
+    "win-splash-day-claim-coin-badge"
   );
   const winSplashImageAreaEl = document.getElementById("win-splash-image-area");
   const winSplashImageEl = document.getElementById("win-splash-image");
@@ -2023,6 +2041,9 @@
     if (winSplashDayLoseCoinValueEl) {
       winSplashDayLoseCoinValueEl.textContent = formatCoinBadgeValue(coinBalance);
     }
+    if (winSplashDayClaimCoinValueEl) {
+      winSplashDayClaimCoinValueEl.textContent = formatCoinBadgeValue(coinBalance);
+    }
   }
 
   function setCoinBalance(value) {
@@ -2071,7 +2092,8 @@
     return new Promise((resolve) => {
       const valueEl = coinBadgeValueEl ?? coinBadgeEl?.querySelector(".energy-badge__value");
       const splashValueEl = winSplashTasksCoinValueEl;
-      if (!valueEl && !splashValueEl) {
+      const claimValueEl = winSplashDayClaimCoinValueEl;
+      if (!valueEl && !splashValueEl && !claimValueEl) {
         updateRaffleParticipateButtonsState(end);
         resolve();
         return;
@@ -2087,6 +2109,7 @@
         const current = Math.round(start + (end - start) * eased);
         if (valueEl) valueEl.textContent = formatCoinBadgeValue(current);
         if (splashValueEl) splashValueEl.textContent = formatCoinBadgeValue(current);
+        if (claimValueEl) claimValueEl.textContent = formatCoinBadgeValue(current);
         updateRaffleParticipateButtonsState(current);
         if (current !== lastHapticValue) {
           lastHapticValue = current;
@@ -2098,6 +2121,7 @@
         } else {
           if (valueEl) valueEl.textContent = formatCoinBadgeValue(end);
           if (splashValueEl) splashValueEl.textContent = formatCoinBadgeValue(end);
+          if (claimValueEl) claimValueEl.textContent = formatCoinBadgeValue(end);
           updateRaffleParticipateButtonsState(end);
           resolve();
         }
@@ -2552,11 +2576,17 @@
         const eased = 1 - Math.pow(1 - t, 3);
         const current = Math.round(start + (end - start) * eased);
         valueEl.textContent = String(current);
+        if (winSplashDayClaimEnergyValueEl) {
+          winSplashDayClaimEnergyValueEl.textContent = String(current);
+        }
 
         if (t < 1) {
           requestAnimationFrame(tick);
         } else {
           valueEl.textContent = String(end);
+          if (winSplashDayClaimEnergyValueEl) {
+            winSplashDayClaimEnergyValueEl.textContent = String(end);
+          }
           resolve();
         }
       }
@@ -8831,6 +8861,7 @@
     const flipEl = cell.querySelector(".day-page__cell-flip");
     void flipEl?.offsetWidth;
     flipEl?.classList.add("is-flipped");
+    updateDayPageDetails(cell, true);
     await waitMs(FLIP_DURATION_MS);
     dayPageCalendarEl?.classList.remove("is-cell-flipping");
     refreshDayPageDay(day);
@@ -9013,9 +9044,7 @@
     });
   }
 
-  const DAY_PROGRESS_SPARK_EVERY_MS = 4000;
   const DAY_PROGRESS_SPARK_SWEEP_MS = 700;
-  let dayProgressSparkTimer = 0;
 
   function dayProgressPoint(progressRect, rect) {
     return {
@@ -9209,22 +9238,6 @@
 
       requestAnimationFrame(tick);
     });
-  }
-
-  function runVisibleDayProgressSparks() {
-    document.querySelectorAll(".game-home-day__progress").forEach((progressEl) => {
-      if (progressEl.closest("[hidden]")) return;
-      if (progressEl.closest("#day-chest-splash-progress")) return;
-      runDayProgressSparks(progressEl);
-    });
-  }
-
-  function startDayProgressSparks() {
-    window.clearInterval(dayProgressSparkTimer);
-    dayProgressSparkTimer = window.setInterval(
-      runVisibleDayProgressSparks,
-      DAY_PROGRESS_SPARK_EVERY_MS
-    );
   }
 
   function updateDayProgressBars() {
@@ -12690,9 +12703,15 @@
   }
 
   function applyDayClaimRewardsAppearOrigin() {
-    const point = dayChestAppearPoint || captureDayChestAppearPoint();
     const rewards = document.querySelector(".day-claim-splash__rewards");
     const splash = rewards?.parentElement;
+    const starRect = dayChestSplashStarEl?.getBoundingClientRect();
+    const point = starRect
+      ? {
+          x: starRect.left + starRect.width / 2,
+          y: starRect.top + starRect.height / 2,
+        }
+      : dayChestAppearPoint || captureDayChestAppearPoint();
     if (!point || !rewards || !splash) return;
     const splashRect = splash.getBoundingClientRect();
     rewards.style.transformOrigin =
@@ -12708,24 +12727,85 @@
     dayChestAppearPoint = null;
     dayChestSplashStarEl?.style.removeProperty("--day-chest-star-appear-x");
     dayChestSplashStarEl?.style.removeProperty("--day-chest-star-appear-y");
-    document
-      .querySelector(".day-claim-splash__rewards")
-      ?.style.removeProperty("transform-origin");
-    dayChestSplashChestEl?.classList.remove(
-      "is-in",
-      "is-ready",
-      "is-shaking",
-      "is-opening"
-    );
+    const rewardsEl = document.querySelector(".day-claim-splash__rewards");
+    rewardsEl?.style.removeProperty("transform-origin");
+    rewardsEl?.style.removeProperty("animation");
+    rewardsEl?.style.removeProperty("transform");
+    rewardsEl?.style.removeProperty("opacity");
+    document.querySelectorAll(".day-claim-splash__value").forEach((valueEl) => {
+      valueEl.style.removeProperty("opacity");
+      valueEl.style.removeProperty("transform");
+      valueEl.style.removeProperty("transition");
+    });
+    winSplashEl?.classList.remove("is-claim-cta-out", "is-claim-exit");
+    dayChestSplashChestEl?.classList.remove("is-shaking", "is-opening");
     dayChestSplashStarEl?.classList.remove("is-in");
-    dayChestSplashDotsEl?.classList.remove("is-in");
-    dayChestSplashHintEl?.classList.remove("is-in");
-    dayChestSplashDotsEl
-      ?.querySelectorAll(".day-chest-splash__dot")
-      .forEach((dot) => dot.classList.remove("is-filled"));
     if (dayChestSplashChestEl) {
       dayChestSplashChestEl.src = "assets/home-chest-closed.png?v=4";
     }
+    if (winSplashDayClaimEnergyValueEl && energyBadgeValueEl) {
+      winSplashDayClaimEnergyValueEl.textContent = energyBadgeValueEl.textContent;
+    }
+    if (winSplashDayClaimCoinValueEl) {
+      winSplashDayClaimCoinValueEl.textContent = formatCoinBadgeValue(coinBalance);
+    }
+  }
+
+  function dayChestSpringProgress(timeSec, stiffness, damping, mass) {
+    const omega = Math.sqrt(stiffness / mass);
+    const zeta = damping / (2 * Math.sqrt(stiffness * mass));
+    if (zeta < 1) {
+      const omegaD = omega * Math.sqrt(1 - zeta * zeta);
+      return (
+        1 -
+        Math.exp(-zeta * omega * timeSec) *
+          (Math.cos(omegaD * timeSec) +
+            ((zeta * omega) / omegaD) * Math.sin(omegaD * timeSec))
+      );
+    }
+    if (zeta === 1) {
+      return 1 - Math.exp(-omega * timeSec) * (1 + omega * timeSec);
+    }
+    const root = Math.sqrt(zeta * zeta - 1);
+    const r1 = -omega * (zeta - root);
+    const r2 = -omega * (zeta + root);
+    return 1 - (r2 * Math.exp(r1 * timeSec) - r1 * Math.exp(r2 * timeSec)) / (r2 - r1);
+  }
+
+  function animateDayClaimValuesOut() {
+    const values = [...document.querySelectorAll(".day-claim-splash__value")];
+    if (!values.length) return Promise.resolve();
+    values.forEach((valueEl) => {
+      valueEl.style.transition = "none";
+    });
+    const start = performance.now();
+    return new Promise((resolve) => {
+      const tick = (now) => {
+        const elapsed = Math.min(DAY_CHEST_VALUE_OUT_MS, now - start);
+        const progress = dayChestSpringProgress(
+          elapsed / 1000,
+          DAY_CHEST_VALUE_OUT_STIFFNESS,
+          DAY_CHEST_VALUE_OUT_DAMPING,
+          DAY_CHEST_VALUE_OUT_MASS
+        );
+        const opacity = Math.max(0, 1 - progress);
+        const scale = 1 + (0.4 - 1) * progress;
+        values.forEach((valueEl) => {
+          valueEl.style.opacity = String(opacity);
+          valueEl.style.transform = `scale(${scale})`;
+        });
+        if (elapsed < DAY_CHEST_VALUE_OUT_MS) {
+          requestAnimationFrame(tick);
+          return;
+        }
+        values.forEach((valueEl) => {
+          valueEl.style.opacity = "0";
+          valueEl.style.transform = "scale(0.4)";
+        });
+        resolve();
+      };
+      requestAnimationFrame(tick);
+    });
   }
 
   function shakeDayChestPrize() {
@@ -12767,30 +12847,23 @@
         ? dayProgressHeldCount
         : Math.max(0, getDayGuessedCount(dayGamePlayMonthId) - 1);
     const toCount = getDayGuessedCount(dayGamePlayMonthId);
-    let filledDots = 0;
-    let tapsEnabled = false;
+    let openEnabled = false;
     let idleShakeTimer = 0;
-    const tapGate = createSkipGate();
+    const openGate = createSkipGate();
 
-    const scheduleIdleShake = () => {
+    const scheduleIdleShake = (delayMs) => {
       window.clearTimeout(idleShakeTimer);
       idleShakeTimer = window.setTimeout(() => {
-        if (!tapsEnabled) return;
+        if (!openEnabled) return;
         shakeDayChestPrize();
-        scheduleIdleShake();
-      }, DAY_CHEST_IDLE_SHAKE_MS);
+        scheduleIdleShake(DAY_CHEST_IDLE_SHAKE_MS);
+      }, delayMs);
     };
 
-    const onTap = (event) => {
-      if (!tapsEnabled) return;
+    const onOpen = (event) => {
+      if (!openEnabled) return;
       event.preventDefault();
-      shakeDayChestPrize();
-      scheduleIdleShake();
-      if (filledDots >= DAY_CHEST_TAP_COUNT) return;
-      const dots = dayChestSplashDotsEl?.querySelectorAll(".day-chest-splash__dot");
-      dots?.[filledDots]?.classList.add("is-filled");
-      filledDots += 1;
-      if (filledDots >= DAY_CHEST_TAP_COUNT) tapGate.trigger();
+      openGate.trigger();
     };
 
     resetDayChestSplashVisuals();
@@ -12818,7 +12891,6 @@
     dayChestKeepClosedMark = toCount;
     requestAnimationFrame(() => {
       winSplashEl.classList.add("is-content-in");
-      dayChestSplashChestEl?.classList.add("is-in");
       if (mounted) {
         updateDayProgressEl(
           mounted.progressEl,
@@ -12828,39 +12900,40 @@
         updateDayPageChests(mounted.progressEl, fromCount);
       }
     });
-    await waitMs(WIN_SPLASH_TASKS_CONTENT_MS);
-    dayChestSplashChestEl?.classList.remove("is-in");
-    dayChestSplashChestEl?.classList.add("is-ready");
-    dayChestSplashDotsEl?.classList.add("is-in");
-    dayChestSplashHintEl?.classList.add("is-in");
-    tapsEnabled = true;
-    winSplashEl.addEventListener("click", onTap);
-    scheduleIdleShake();
-    if (mounted) runDayProgressSparks(mounted.progressEl);
-
-    const progressPromise = mounted
-      ? animateDayProgressBar(
-          mounted.progressEl,
-          fromCount,
-          toCount,
-          mounted.month.days,
-          mounted.subtitle,
-          mounted.month
-        )
-      : Promise.resolve();
-    await Promise.all([progressPromise, waitMs(WIN_SPLASH_TASKS_CONTENT_MS)]);
+    await waitMs(WIN_SPLASH_CONTENT_MS);
+    openEnabled = true;
+    dayChestSplashOpenEl?.addEventListener("click", onOpen);
+    scheduleIdleShake(DAY_CHEST_FIRST_SHAKE_MS);
+    if (mounted) {
+      runDayProgressSparks(mounted.progressEl);
+      animateDayProgressBar(
+        mounted.progressEl,
+        fromCount,
+        toCount,
+        mounted.month.days,
+        mounted.subtitle,
+        mounted.month
+      );
+    }
 
     try {
-      await tapGate.promise;
+      await openGate.promise;
     } finally {
-      tapsEnabled = false;
-      winSplashEl.removeEventListener("click", onTap);
+      openEnabled = false;
+      dayChestSplashOpenEl?.removeEventListener("click", onOpen);
       window.clearTimeout(idleShakeTimer);
     }
 
+    dayChestKeepClosedMark = null;
+    if (mounted) {
+      updateDayPageChests(
+        mounted.progressEl,
+        getDayGuessedCount(dayGamePlayMonthId)
+      );
+    }
     if (dayChestSplashChestEl) {
       dayChestSplashChestEl.src = "assets/home-chest-open.png?v=2";
-      dayChestSplashChestEl.classList.remove("is-opening");
+      dayChestSplashChestEl.classList.remove("is-opening", "is-shaking");
       void dayChestSplashChestEl.offsetWidth;
       dayChestSplashChestEl.classList.add("is-opening");
       window.setTimeout(() => {
@@ -12923,15 +12996,37 @@
       winSplashDayClaimCtaEl?.addEventListener("click", onClaim);
     });
 
+    winSplashEl.classList.add("is-claim-cta-out");
+    animateDayClaimValuesOut();
+    await waitMs(Math.round(DAY_CHEST_VALUE_OUT_MS * 0.5));
+
     dayProgressHeldCount = null;
     updateDayProgressBars();
     dayChestRewardFlyPromise = flyDayChestRewards();
-    await waitMs(DAY_CHEST_CLAIM_FADE_DELAY_MS);
+
+    const flyTotalMs = TASK_COIN_BURST_MS + PRIZE_TO_TAB_MS;
+    await waitMs(Math.round(flyTotalMs * DAY_CHEST_FLY_EXIT_AT));
+
+    const rewardsEl = document.querySelector(".day-claim-splash__rewards");
+    if (rewardsEl) {
+      rewardsEl.style.animation = "none";
+      rewardsEl.style.transform = "none";
+      rewardsEl.style.opacity = "1";
+      void rewardsEl.offsetWidth;
+      rewardsEl.style.removeProperty("transform");
+      rewardsEl.style.removeProperty("opacity");
+    }
+    winSplashEl.classList.add("is-claim-exit");
+    await waitMs(DAY_CHEST_REWARD_EXIT_MS);
   }
 
   async function flyDayChestRewards() {
-    const energyTarget = energyBadgeEl?.querySelector(".energy-badge__icon");
-    const coinTarget = coinBadgeEl?.querySelector(".energy-badge__icon");
+    const energyTarget =
+      winSplashDayClaimEnergyBadgeEl?.querySelector(".energy-badge__icon") ||
+      energyBadgeEl?.querySelector(".energy-badge__icon");
+    const coinTarget =
+      winSplashDayClaimCoinBadgeEl?.querySelector(".energy-badge__icon") ||
+      coinBadgeEl?.querySelector(".energy-badge__icon");
     const energyStart =
       Number.parseInt(energyBadgeValueEl?.textContent || "0", 10) || 0;
     const flyJobs = [];
@@ -13925,7 +14020,6 @@
   initDayPage();
   initDayGame();
   updateDayProgressBars();
-  startDayProgressSparks();
   updateHomeDaySubtitle();
   window.clearInterval(homeDaySubtitleTimer);
   homeDaySubtitleTimer = window.setInterval(updateHomeDaySubtitle, 1000);

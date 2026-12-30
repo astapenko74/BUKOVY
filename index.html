@@ -10,7 +10,7 @@
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <title>5 букв</title>
-    <link rel="stylesheet" href="styles.css?v=425" />
+    <link rel="stylesheet" href="styles.css?v=428" />
   </head>
   <body>
     <div class="viewport-gate" id="viewport-gate">
@@ -431,24 +431,66 @@
                   alt=""
                   draggable="false"
                 />
-                <div class="day-chest-splash__dots" id="day-chest-splash-dots" aria-hidden="true">
-                  <span class="day-chest-splash__dot"></span>
-                  <span class="day-chest-splash__dot"></span>
-                  <span class="day-chest-splash__dot"></span>
-                  <span class="day-chest-splash__dot"></span>
-                </div>
-                <p class="day-chest-splash__hint" id="day-chest-splash-hint">
-                  Нажимайте на сундук,<br />чтобы открыть его
-                </p>
               </div>
             </div>
             <div class="day-chest-splash__progress" id="day-chest-splash-progress"></div>
+            <div class="day-chest-splash__actions">
+              <button
+                class="win-splash__notify-cta"
+                id="day-chest-splash-open"
+                type="button"
+              >
+                Открыть сундук
+              </button>
+            </div>
           </div>
           <div
             class="win-splash__body win-splash__body--day-claim"
             id="win-splash-body-day-claim"
             hidden
           >
+            <div class="win-splash__day-claim-nav">
+              <div class="nav-row__badges">
+                <button
+                  class="energy-badge"
+                  id="win-splash-day-claim-energy-badge"
+                  type="button"
+                  tabindex="-1"
+                >
+                  <img
+                    class="energy-badge__icon"
+                    src="assets/Лого энергии для бейджа.png"
+                    alt=""
+                    width="16"
+                    height="16"
+                  />
+                  <span
+                    class="energy-badge__value"
+                    id="win-splash-day-claim-energy-value"
+                    >17</span
+                  >
+                </button>
+                <button
+                  class="energy-badge coin-badge"
+                  id="win-splash-day-claim-coin-badge"
+                  type="button"
+                  tabindex="-1"
+                >
+                  <img
+                    class="energy-badge__icon"
+                    src="assets/badge-coin.png?v=2"
+                    alt=""
+                    width="16"
+                    height="16"
+                  />
+                  <span
+                    class="energy-badge__value"
+                    id="win-splash-day-claim-coin-value"
+                    >17 500</span
+                  >
+                </button>
+              </div>
+            </div>
             <div class="win-splash__main">
               <div class="day-claim-splash">
                 <h2 class="day-claim-splash__title">Ваша награда</h2>
@@ -502,7 +544,7 @@
                 id="win-splash-day-claim-cta"
                 type="button"
               >
-                Забрать
+                Забрать награду
               </button>
             </div>
           </div>
@@ -2477,6 +2519,6 @@
       </div>
     </div>
 
-    <script src="app.js?v=379"></script>
+    <script src="app.js?v=385"></script>
   </body>
 </html>
