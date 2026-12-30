@@ -22,6 +22,8 @@
   const MINI_GRID_MARGIN_TOP_PX = 24;
   const REVERSE_NORMAL_WORD_MS = 1000;
   const WIN_SPLASH_FADE_MS = 600;
+  const WIN_SPLASH_PATTERN_FADE_MS = 400;
+  const WIN_SPLASH_PATTERN_DELAY_MS = 600;
   const ONBOARDING_LEAVE_MS = 600;
   const ONBOARDING_ANSWER = "БУКВА";
   const ONBOARDING_WORD_DEBUT = "ДЕБЮТ";
@@ -204,11 +206,17 @@
   );
   const winSplashTasksCtaEl = document.getElementById("win-splash-tasks-cta");
   const winSplashTasksListEl = document.getElementById("win-splash-tasks-list");
+  const winSplashTasksClaimIconEl = document.getElementById(
+    "win-splash-tasks-claim-icon"
+  );
+  const winSplashTasksEnergyValueEl = document.getElementById(
+    "win-splash-tasks-energy-value"
+  );
   const winSplashTasksCoinValueEl = document.getElementById(
     "win-splash-tasks-coin-value"
   );
-  const winSplashTasksClaimIconEl = document.getElementById(
-    "win-splash-tasks-claim-icon"
+  const winSplashTasksCoinBadgeEl = document.getElementById(
+    "win-splash-tasks-coin-badge"
   );
   const winProgressStageEl = document.getElementById("win-progress-stage");
   const winProgressPrizeOverlayEl = document.getElementById("win-progress-prize-overlay");
@@ -2047,14 +2055,14 @@
     if (coinBadgeValueEl) {
       coinBadgeValueEl.textContent = formatCoinBadgeValue(coinBalance);
     }
-    if (winSplashTasksCoinValueEl) {
-      winSplashTasksCoinValueEl.textContent = formatCoinBadgeValue(coinBalance);
-    }
     if (winSplashDayLoseCoinValueEl) {
       winSplashDayLoseCoinValueEl.textContent = formatCoinBadgeValue(coinBalance);
     }
     if (winSplashDayClaimCoinValueEl) {
       winSplashDayClaimCoinValueEl.textContent = formatCoinBadgeValue(coinBalance);
+    }
+    if (winSplashTasksCoinValueEl) {
+      winSplashTasksCoinValueEl.textContent = formatCoinBadgeValue(coinBalance);
     }
   }
 
@@ -2103,9 +2111,9 @@
   function animateCoinBadgeValue(start, end) {
     return new Promise((resolve) => {
       const valueEl = coinBadgeValueEl ?? coinBadgeEl?.querySelector(".energy-badge__value");
-      const splashValueEl = winSplashTasksCoinValueEl;
       const claimValueEl = winSplashDayClaimCoinValueEl;
-      if (!valueEl && !splashValueEl && !claimValueEl) {
+      const tasksValueEl = winSplashTasksCoinValueEl;
+      if (!valueEl && !claimValueEl && !tasksValueEl) {
         updateRaffleParticipateButtonsState(end);
         resolve();
         return;
@@ -2120,8 +2128,8 @@
         const eased = 1 - Math.pow(1 - t, 3);
         const current = Math.round(start + (end - start) * eased);
         if (valueEl) valueEl.textContent = formatCoinBadgeValue(current);
-        if (splashValueEl) splashValueEl.textContent = formatCoinBadgeValue(current);
         if (claimValueEl) claimValueEl.textContent = formatCoinBadgeValue(current);
+        if (tasksValueEl) tasksValueEl.textContent = formatCoinBadgeValue(current);
         updateRaffleParticipateButtonsState(current);
         if (current !== lastHapticValue) {
           lastHapticValue = current;
@@ -2132,8 +2140,8 @@
           requestAnimationFrame(tick);
         } else {
           if (valueEl) valueEl.textContent = formatCoinBadgeValue(end);
-          if (splashValueEl) splashValueEl.textContent = formatCoinBadgeValue(end);
           if (claimValueEl) claimValueEl.textContent = formatCoinBadgeValue(end);
+          if (tasksValueEl) tasksValueEl.textContent = formatCoinBadgeValue(end);
           updateRaffleParticipateButtonsState(end);
           resolve();
         }
@@ -8496,12 +8504,17 @@
   }
 
   let startWinSplashPatternFlip = null;
-  let winSplashPatternFlipStarted = false;
+  let resetWinSplashPatternFlip = null;
+  let winSplashPatternFadeTimer = 0;
+  let winSplashPatternFadeToken = 0;
 
   function startWinSplashPatternAnimation() {
-    if (winSplashPatternFlipStarted) return;
-    winSplashPatternFlipStarted = true;
+    resetWinSplashPatternFlip?.();
     startWinSplashPatternFlip?.();
+  }
+
+  function stopWinSplashPatternAnimation() {
+    resetWinSplashPatternFlip?.();
   }
 
   function initGameHomePatternFlip() {
@@ -8541,30 +8554,73 @@
       fade.className = "game-home__pattern-fade";
       pattern.append(fade);
 
+      const isSplashPattern = pattern.classList.contains("win-splash__pattern");
+      if (isSplashPattern) {
+        inners.forEach((inner) => {
+          inner.style.transition = "none";
+          inner.classList.add("is-flipped");
+        });
+        void pattern.offsetWidth;
+        inners.forEach((inner) => {
+          inner.style.transition = "";
+        });
+      }
+
       const diagonalCount = rows + cols - 1;
       const staggerMs =
         diagonalCount > 1 ? (intervalMs - FLIP_DURATION_MS) / (diagonalCount - 1) : 0;
-      let flipped = false;
+      let flipped = isSplashPattern;
+      let flipTimeout = 0;
+      let flipInterval = 0;
+      let waveToken = 0;
 
       const runWave = () => {
         flipped = !flipped;
+        const token = waveToken;
         inners.forEach((inner, index) => {
           const row = Math.floor(index / cols);
           const col = index % cols;
           window.setTimeout(() => {
+            if (token !== waveToken) return;
             inner.classList.toggle("is-flipped", flipped);
           }, (row + col) * staggerMs);
         });
       };
 
-      const startFlip = () => {
-        window.setTimeout(() => {
-          runWave();
-          window.setInterval(runWave, intervalMs);
-        }, intervalMs);
+      const stopFlip = () => {
+        waveToken += 1;
+        if (flipTimeout) {
+          window.clearTimeout(flipTimeout);
+          flipTimeout = 0;
+        }
+        if (flipInterval) {
+          window.clearInterval(flipInterval);
+          flipInterval = 0;
+        }
       };
 
-      if (pattern.classList.contains("win-splash__pattern")) {
+      const startFlip = () => {
+        stopFlip();
+        flipTimeout = window.setTimeout(() => {
+          flipTimeout = 0;
+          runWave();
+          flipInterval = window.setInterval(runWave, intervalMs);
+        }, isSplashPattern ? WIN_SPLASH_PATTERN_DELAY_MS : intervalMs);
+      };
+
+      if (isSplashPattern) {
+        resetWinSplashPatternFlip = () => {
+          stopFlip();
+          flipped = true;
+          inners.forEach((inner) => {
+            inner.style.transition = "none";
+            inner.classList.add("is-flipped");
+          });
+          void pattern.offsetWidth;
+          inners.forEach((inner) => {
+            inner.style.transition = "";
+          });
+        };
         startWinSplashPatternFlip = startFlip;
         return;
       }
@@ -11649,10 +11705,62 @@
     );
     winSplashEl.style.removeProperty("--win-splash-title-gap");
     winSplashEl.style.removeProperty("--win-splash-subtitle-gap");
+    clearWinSplashPatternFade();
+  }
+
+  function splashModeShowsPattern(mode) {
+    return (
+      mode === "win" ||
+      mode === "day-lose" ||
+      mode === "pass-lose" ||
+      mode === "day-chest" ||
+      mode === "day-claim"
+    );
+  }
+
+  function winSplashShowsPattern() {
+    return (
+      Boolean(winSplashEl?.classList.contains("win-splash--win")) ||
+      Boolean(winSplashEl?.classList.contains("win-splash--day-lose")) ||
+      Boolean(winSplashEl?.classList.contains("win-splash--pass-lose")) ||
+      Boolean(winSplashEl?.classList.contains("win-splash--day-chest")) ||
+      Boolean(winSplashEl?.classList.contains("win-splash--day-claim"))
+    );
+  }
+
+  function clearWinSplashPatternFade() {
+    winSplashPatternFadeToken += 1;
+    if (winSplashPatternFadeTimer) {
+      window.clearTimeout(winSplashPatternFadeTimer);
+      winSplashPatternFadeTimer = 0;
+    }
+    winSplashEl?.classList.remove("is-pattern-leaving", "is-pattern-out");
+  }
+
+  function fadeWinSplashPatternOut() {
+    if (!winSplashEl) return;
+    clearWinSplashPatternFade();
+    const token = winSplashPatternFadeToken;
+    winSplashEl.classList.add("is-pattern-leaving");
+    winSplashEl.classList.remove("is-pattern-out");
+    void winSplashEl.offsetWidth;
+    winSplashEl.classList.add("is-pattern-out");
+    winSplashPatternFadeTimer = window.setTimeout(() => {
+      if (token !== winSplashPatternFadeToken) return;
+      winSplashPatternFadeTimer = 0;
+      winSplashEl?.classList.remove("is-pattern-leaving", "is-pattern-out");
+    }, WIN_SPLASH_PATTERN_FADE_MS);
   }
 
   function setWinSplashMode(mode) {
     if (!winSplashEl) return;
+    const patternWasVisible = winSplashShowsPattern();
+    const patternWillShow = splashModeShowsPattern(mode);
+    if (patternWasVisible && !patternWillShow) {
+      winSplashEl.classList.add("is-pattern-leaving");
+    } else if (patternWillShow) {
+      clearWinSplashPatternFade();
+    }
     winSplashEl.classList.toggle("win-splash--win", mode === "win");
     winSplashEl.classList.toggle("win-splash--lose", mode === "lose");
     winSplashEl.classList.toggle("win-splash--day-lose", mode === "day-lose");
@@ -11680,6 +11788,9 @@
     }
     if (winSplashBodyDayClaimEl) {
       winSplashBodyDayClaimEl.hidden = mode !== "day-claim";
+    }
+    if (patternWasVisible && !patternWillShow) {
+      fadeWinSplashPatternOut();
     }
   }
 
@@ -11761,6 +11872,7 @@
     if (winSplashBodyTasksEl) winSplashBodyTasksEl.hidden = true;
     if (winSplashBodyDayChestEl) winSplashBodyDayChestEl.hidden = true;
     if (winSplashBodyDayClaimEl) winSplashBodyDayClaimEl.hidden = true;
+    stopWinSplashPatternAnimation();
   }
 
   function fadeWinSplashIn() {
@@ -11979,6 +12091,15 @@
     return sampleCurveY(Math.min(1, Math.max(0, aT)));
   }
 
+  function syncTasksSplashBadges() {
+    if (winSplashTasksEnergyValueEl && energyBadgeValueEl) {
+      winSplashTasksEnergyValueEl.textContent = energyBadgeValueEl.textContent;
+    }
+    if (winSplashTasksCoinValueEl) {
+      winSplashTasksCoinValueEl.textContent = formatCoinBadgeValue(coinBalance);
+    }
+  }
+
   function resetTasksSplashCards() {
     if (!winSplashTasksListEl) return;
 
@@ -12085,12 +12206,6 @@
 
       track.addEventListener("transitionend", onEnd);
     });
-  }
-
-  function syncTasksSplashCoinBadge() {
-    if (winSplashTasksCoinValueEl) {
-      winSplashTasksCoinValueEl.textContent = formatCoinBadgeValue(coinBalance);
-    }
   }
 
   function spawnTasksProgressTipSparks(fill) {
@@ -12431,8 +12546,8 @@
       if (claiming || skipGate.skipped) return;
       claiming = true;
 
-      const splashCoinIcon = document.querySelector(
-        "#win-splash-tasks-coin-badge .energy-badge__icon"
+      const splashCoinIcon = winSplashTasksCoinBadgeEl?.querySelector(
+        ".energy-badge__icon"
       );
       const coinFly = winSplashTasksClaimIconEl
         ? runCoinsToBadgeAnimation(winSplashTasksClaimIconEl, {
@@ -12456,7 +12571,7 @@
       "is-claim-in"
     );
     resetTasksSplashCards();
-    syncTasksSplashCoinBadge();
+    syncTasksSplashBadges();
 
     winSplashTasksCtaEl?.addEventListener("click", onClaim);
 
@@ -12500,14 +12615,7 @@
   }
 
   function willShowSecondarySplash() {
-    if (passResultSplashActive) return false;
-    if (dayWordResultSplashActive) {
-      return (
-        isThematicWordEnabled() ||
-        (isNotifySplashEnabled() &&
-          Boolean(winSplashEl?.classList.contains("win-splash--win")))
-      );
-    }
+    if (!dayWordResultSplashActive) return false;
     return (
       isThematicWordEnabled() ||
       (isNotifySplashEnabled() &&
@@ -12516,7 +12624,10 @@
   }
 
   function willShowTasksProgressSplash() {
-    if (passResultSplashActive || dayWordResultSplashActive) return false;
+    if (dayWordResultSplashActive) return false;
+    if (passResultSplashActive) {
+      return passResultWon && isTasksProgressSplashEnabled();
+    }
     return isTasksProgressSplashEnabled();
   }
 
@@ -13115,7 +13226,7 @@
         await waitMs(getSplashContentOutWaitMs(true));
       }
 
-      if (isThematicWordEnabled()) {
+      if (showSecondarySplash && isThematicWordEnabled()) {
         await playThematicSplashAnimation({ towardNext: showTasksSplash });
       } else if (showSecondarySplash) {
         await playNotifySplashAnimation({ towardNext: showTasksSplash });

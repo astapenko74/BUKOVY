@@ -10,7 +10,7 @@
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <title>5 букв</title>
-    <link rel="stylesheet" href="styles.css?v=435" />
+    <link rel="stylesheet" href="styles.css?v=438" />
   </head>
   <body>
     <div class="viewport-gate" id="viewport-gate">
@@ -300,9 +300,15 @@
             id="win-splash-body-tasks"
             hidden
           >
-            <div class="nav-row win-splash__tasks-nav">
+            <div class="nav-row win-splash__tasks-nav" aria-hidden="true"></div>
+            <div class="win-splash__tasks-badges">
               <div class="nav-row__badges">
-                <button class="energy-badge" type="button">
+                <button
+                  class="energy-badge"
+                  id="win-splash-tasks-energy-badge"
+                  type="button"
+                  tabindex="-1"
+                >
                   <img
                     class="energy-badge__icon"
                     src="assets/Лого энергии для бейджа.png"
@@ -310,12 +316,17 @@
                     width="16"
                     height="16"
                   />
-                  <span class="energy-badge__value">17</span>
+                  <span
+                    class="energy-badge__value"
+                    id="win-splash-tasks-energy-value"
+                    >17</span
+                  >
                 </button>
                 <button
                   class="energy-badge coin-badge"
                   id="win-splash-tasks-coin-badge"
                   type="button"
+                  tabindex="-1"
                 >
                   <img
                     class="energy-badge__icon"
@@ -324,7 +335,9 @@
                     width="16"
                     height="16"
                   />
-                  <span class="energy-badge__value" id="win-splash-tasks-coin-value"
+                  <span
+                    class="energy-badge__value"
+                    id="win-splash-tasks-coin-value"
                     >17 500</span
                   >
                 </button>
@@ -1436,7 +1449,7 @@
             <section class="profile-page">
               <div class="profile-settings">
                 <div class="profile-block">
-                  <h2 class="profile-section-title">Core</h2>
+                  <h2 class="profile-section-title">Слово дня</h2>
                   <div class="profile-block__fields">
                     <label class="profile-field profile-field--select">
                       <span class="profile-field__label">Сценарий</span>
@@ -1472,6 +1485,19 @@
                         <span class="win-switch__track" aria-hidden="true"></span>
                       </label>
                     </div>
+                    <button
+                      class="profile-reset-btn"
+                      id="start-onboarding-btn"
+                      type="button"
+                    >
+                      Запустить онбординг
+                    </button>
+                  </div>
+                </div>
+
+                <div class="profile-block">
+                  <h2 class="profile-section-title">Прохождение</h2>
+                  <div class="profile-block__fields">
                     <div class="profile-field profile-field--switch">
                       <span class="profile-field__label">Прогресс заданий</span>
                       <label class="win-switch">
@@ -1486,13 +1512,6 @@
                         <span class="win-switch__track" aria-hidden="true"></span>
                       </label>
                     </div>
-                    <button
-                      class="profile-reset-btn"
-                      id="start-onboarding-btn"
-                      type="button"
-                    >
-                      Запустить онбординг
-                    </button>
                   </div>
                 </div>
 
@@ -2644,6 +2663,6 @@
       </div>
     </div>
 
-    <script src="app.js?v=393"></script>
+    <script src="app.js?v=399"></script>
   </body>
 </html>

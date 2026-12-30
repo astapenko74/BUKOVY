@@ -5779,19 +5779,23 @@ button {
   opacity: 0;
 }
 
-.win-splash.win-splash--tasks.is-fading-out .win-splash__tasks-nav {
+.win-splash__pattern {
+  display: none;
   opacity: 1;
 }
 
-.win-splash__pattern {
-  display: none;
+.win-splash.is-fading-out .win-splash__pattern,
+.win-splash.is-pattern-out .win-splash__pattern {
+  transition: opacity 400ms ease-in;
+  opacity: 0;
 }
 
 .win-splash--win .win-splash__pattern,
 .win-splash--day-lose .win-splash__pattern,
 .win-splash--pass-lose .win-splash__pattern,
 .win-splash--day-chest .win-splash__pattern,
-.win-splash--day-claim .win-splash__pattern {
+.win-splash--day-claim .win-splash__pattern,
+.win-splash.is-pattern-leaving .win-splash__pattern {
   display: block;
 }
 
@@ -6556,10 +6560,6 @@ button {
   opacity: 0;
 }
 
-.win-splash--tasks.is-content-out .win-splash__tasks-nav {
-  opacity: 1;
-}
-
 .win-splash__body--tasks {
   opacity: 1;
 }
@@ -6568,6 +6568,31 @@ button {
   flex-shrink: 0;
   margin-top: 0;
   justify-content: flex-end;
+}
+
+.win-splash__tasks-badges {
+  position: absolute;
+  top: env(safe-area-inset-top, 0px);
+  right: 16px;
+  z-index: 2;
+  display: flex;
+  align-items: flex-start;
+  height: 44px;
+  opacity: 0;
+}
+
+.win-splash__tasks-badges .nav-row__badges {
+  margin-top: 8px;
+}
+
+.win-splash--tasks.is-content-in .win-splash__tasks-badges {
+  transition: opacity 1000ms cubic-bezier(0.25, 1.4, 0.65, 1.3);
+  opacity: 1;
+}
+
+.win-splash--tasks.is-content-out .win-splash__tasks-badges,
+.win-splash.win-splash--tasks.is-fading-out .win-splash__tasks-badges {
+  opacity: 1;
 }
 
 .win-splash__main--tasks {
