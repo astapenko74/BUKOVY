@@ -86,8 +86,8 @@
   const DAY_CHEST_VALUE_OUT_DAMPING = 20;
   const DAY_CHEST_VALUE_OUT_MASS = 1;
   const DAY_CHEST_CTA_OUT_MS = 400;
-  const DAY_CHEST_FLY_EXIT_AT = 0.6;
-  const DAY_CHEST_REWARD_EXIT_MS = 600;
+  const DAY_CHEST_FLY_EXIT_AT = 0.5;
+  const DAY_CHEST_REWARD_EXIT_MS = 800;
   const DAY_CHEST_GLOW_MS = 2500;
   const DAY_CHEST_OPEN_MS = 1250;
   const DAY_CHEST_REWARDS_MS = 1250;
@@ -8834,12 +8834,9 @@
   }
 
   function dayPageCheckHtml(day, monthId) {
+    if (!isDayPageThematicGuessed(day, monthId)) return "";
     return (
-      '<img class="day-page__check" src="' +
-      (isDayPageThematicGuessed(day, monthId)
-        ? "assets/crown-circle.svg"
-        : "assets/check-circle.svg") +
-      '" alt="" draggable="false" />'
+      '<img class="day-page__check" src="assets/crown-circle.svg" alt="" draggable="false" />'
     );
   }
 
@@ -9303,26 +9300,18 @@
 
     const month = getDayPageMonth(dayPageMonthId);
     const cells = [];
-    if (month.leadingEmpty) {
-      for (let index = 0; index < month.leadingEmpty; index += 1) {
-        cells.push({ empty: true });
-      }
-    } else {
-      (month.leadingOutside || []).forEach((day) => {
-        cells.push({ day, outside: true });
-      });
+    const leadingCount =
+      month.leadingEmpty || (month.leadingOutside || []).length;
+    for (let index = 0; index < leadingCount; index += 1) {
+      cells.push({ empty: true });
     }
     for (let day = 1; day <= month.days; day += 1) {
       cells.push({ day, outside: false });
     }
-    if (month.trailingEmpty) {
-      for (let index = 0; index < month.trailingEmpty; index += 1) {
-        cells.push({ empty: true });
-      }
-    } else {
-      (month.trailingOutside || []).forEach((day) => {
-        cells.push({ day, outside: true });
-      });
+    const trailingCount =
+      month.trailingEmpty || (month.trailingOutside || []).length;
+    for (let index = 0; index < trailingCount; index += 1) {
+      cells.push({ empty: true });
     }
 
     dayPageGridEl.innerHTML = cells
@@ -9342,14 +9331,7 @@
         const interactive = state === "missed" || state === "guessed" || state === "today";
         const tag = interactive ? "button" : "div";
         const typeAttr = interactive ? ' type="button"' : "";
-        const check =
-          state === "guessed"
-            ? '<img class="day-page__check" src="' +
-              (isDayPageThematicGuessed(day, dayPageMonthId)
-                ? "assets/crown-circle.svg"
-                : "assets/check-circle.svg") +
-              '" alt="" draggable="false" />'
-            : "";
+        const check = state === "guessed" ? dayPageCheckHtml(day, dayPageMonthId) : "";
         return (
           "<" +
           tag +
@@ -9949,33 +9931,6 @@
 
     gameHomeDayEl?.addEventListener("click", () => {
       openDayPage();
-    });
-
-    const armMonthPress = (button) => {
-      button?.addEventListener("pointerdown", (event) => {
-        if (event.button != null && event.button !== 0) return;
-        if (button.disabled) return;
-        button.classList.add("is-pressed");
-      });
-      const clearMonthPressed = () => {
-        button?.classList.remove("is-pressed");
-      };
-      button?.addEventListener("pointerup", clearMonthPressed);
-      button?.addEventListener("pointercancel", clearMonthPressed);
-      button?.addEventListener("pointerleave", clearMonthPressed);
-    };
-
-    armMonthPress(dayPageMonthPrevEl);
-    armMonthPress(dayPageMonthNextEl);
-
-    dayPageMonthPrevEl?.addEventListener("click", () => {
-      if (dayPageMonthPrevEl.disabled) return;
-      setDayPageMonth(DAY_PAGE_PREV_MONTH);
-    });
-
-    dayPageMonthNextEl?.addEventListener("click", () => {
-      if (dayPageMonthNextEl.disabled) return;
-      setDayPageMonth(DAY_PAGE_CURRENT_MONTH);
     });
 
     dayBackBtnEl?.addEventListener("click", () => {
@@ -13030,6 +12985,7 @@
       rewardsEl.style.animation = "none";
       rewardsEl.style.transform = "none";
       rewardsEl.style.opacity = "1";
+      rewardsEl.style.transformOrigin = "center center";
       void rewardsEl.offsetWidth;
       rewardsEl.style.removeProperty("transform");
       rewardsEl.style.removeProperty("opacity");
