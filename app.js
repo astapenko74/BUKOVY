@@ -11700,6 +11700,7 @@
       "win-splash--day-claim",
       "is-progress-tick",
       "is-claim-in",
+      "is-claim-cta-out",
       "is-day-rewards",
       "is-day-rewards-in"
     );
@@ -12545,6 +12546,7 @@
       event.stopPropagation();
       if (claiming || skipGate.skipped) return;
       claiming = true;
+      winSplashEl.classList.add("is-claim-cta-out");
 
       const splashCoinIcon = winSplashTasksCoinBadgeEl?.querySelector(
         ".energy-badge__icon"
@@ -12568,7 +12570,8 @@
       "is-content-out",
       "is-title-in",
       "is-progress-tick",
-      "is-claim-in"
+      "is-claim-in",
+      "is-claim-cta-out"
     );
     resetTasksSplashCards();
     syncTasksSplashBadges();
@@ -14089,6 +14092,7 @@
   let passPageCloseTimer = 0;
   let passPageTitleTimer = 0;
   let passPageSubtitleTimer = 0;
+  let passPageHeroTimer = 0;
   let passLevel = PASS_START_LEVEL;
   let passPaid = false;
   let passSnapshot = null;
@@ -14155,6 +14159,17 @@
       cols: 5,
       rows: 6,
     };
+  }
+
+  function getPassHeroSrc(config) {
+    return config.hard ? "assets/pass-hero-hard.png" : "assets/pass-hero.png";
+  }
+
+  function setPassPageHero(config) {
+    const image = passPageEl?.querySelector(
+      ".pass-page__hero-image:not(.is-leaving)"
+    );
+    if (image) image.src = getPassHeroSrc(config);
   }
 
   function passLettersPhrase(count) {
@@ -14331,10 +14346,48 @@
     }, 300);
   }
 
+  function animatePassHero() {
+    const heroEl = passPageEl?.querySelector(".pass-page__hero");
+    const current = heroEl?.querySelector(
+      ".pass-page__hero-image:not(.is-leaving)"
+    );
+    if (!heroEl || !current) return;
+
+    window.clearTimeout(passPageHeroTimer);
+    heroEl
+      .querySelectorAll(".pass-page__hero-image.is-leaving")
+      .forEach((image) => image.remove());
+
+    const leaving = current;
+    leaving.classList.remove("is-entering", "is-in");
+    leaving.classList.add("is-leaving");
+    leaving.style.transition = "none";
+    leaving.style.opacity = "1";
+    leaving.style.transform = "translate(-50%, -50%) scale(1)";
+    void leaving.offsetWidth;
+    leaving.style.transition = "";
+    leaving.style.opacity = "";
+    leaving.style.transform = "";
+
+    const entering = leaving.cloneNode(true);
+    entering.classList.remove("is-leaving");
+    entering.classList.add("is-entering");
+    entering.src = getPassHeroSrc(getPassLevelConfig(passLevel));
+    heroEl.appendChild(entering);
+    void entering.offsetWidth;
+    entering.classList.add("is-in");
+
+    passPageHeroTimer = window.setTimeout(() => {
+      leaving.remove();
+      entering.classList.remove("is-entering", "is-in");
+    }, 800);
+  }
+
   function animatePassHeading() {
     const config = getPassLevelConfig(passLevel);
     setPassPageTitle(passLevel + " уровень", true);
     setPassPageSubtitle(config, true);
+    animatePassHero();
   }
 
   function renderPassCta() {
@@ -14394,6 +14447,7 @@
     const config = getPassLevelConfig(passLevel);
     setPassPageTitle(passLevel + " уровень", Boolean(animateHeading));
     setPassPageSubtitle(config, Boolean(animateHeading));
+    if (!animateHeading) setPassPageHero(config);
     renderPassHistory();
     renderPassCta();
     updateHomePassLevel();
