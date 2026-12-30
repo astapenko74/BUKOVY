@@ -5778,6 +5778,17 @@ button {
   opacity: 1;
 }
 
+.win-splash__pattern {
+  display: none;
+}
+
+.win-splash--win .win-splash__pattern,
+.win-splash--day-lose .win-splash__pattern,
+.win-splash--day-chest .win-splash__pattern,
+.win-splash--day-claim .win-splash__pattern {
+  display: block;
+}
+
 .win-splash__confetti {
   position: absolute;
   inset: 0;

@@ -8483,65 +8483,82 @@
     document.addEventListener("pointercancel", finish);
   }
 
+  let startWinSplashPatternFlip = null;
+  let winSplashPatternFlipStarted = false;
+
+  function startWinSplashPatternAnimation() {
+    if (winSplashPatternFlipStarted) return;
+    winSplashPatternFlipStarted = true;
+    startWinSplashPatternFlip?.();
+  }
+
   function initGameHomePatternFlip() {
-    const pattern = document.querySelector(".game-home__pattern");
-    if (!pattern) return;
+    document.querySelectorAll(".game-home__pattern").forEach((pattern) => {
+      const cols = 5;
+      const rows = 11;
+      const origin = 12;
+      const step = 72.6;
+      const viewW = 375;
+      const viewH = 811;
+      const intervalMs = 4000;
+      const inners = [];
 
-    const cols = 5;
-    const rows = 11;
-    const origin = 12;
-    const step = 72.6;
-    const viewW = 375;
-    const viewH = 811;
-    const intervalMs = 4000;
-    const inners = [];
+      for (let row = 0; row < rows; row += 1) {
+        for (let col = 0; col < cols; col += 1) {
+          const cell = document.createElement("div");
+          cell.className = "game-home__pattern-cell";
+          cell.style.left = `${((origin + col * step) / viewW) * 100}%`;
+          cell.style.top = `${((origin + row * step) / viewH) * 100}%`;
 
-    for (let row = 0; row < rows; row += 1) {
-      for (let col = 0; col < cols; col += 1) {
-        const cell = document.createElement("div");
-        cell.className = "game-home__pattern-cell";
-        cell.style.left = `${((origin + col * step) / viewW) * 100}%`;
-        cell.style.top = `${((origin + row * step) / viewH) * 100}%`;
+          const inner = document.createElement("div");
+          inner.className = "game-home__pattern-inner";
 
-        const inner = document.createElement("div");
-        inner.className = "game-home__pattern-inner";
+          const front = document.createElement("div");
+          front.className = "game-home__pattern-face game-home__pattern-face--front";
+          const back = document.createElement("div");
+          back.className = "game-home__pattern-face game-home__pattern-face--back";
 
-        const front = document.createElement("div");
-        front.className = "game-home__pattern-face game-home__pattern-face--front";
-        const back = document.createElement("div");
-        back.className = "game-home__pattern-face game-home__pattern-face--back";
-
-        inner.append(front, back);
-        cell.append(inner);
-        pattern.append(cell);
-        inners.push(inner);
+          inner.append(front, back);
+          cell.append(inner);
+          pattern.append(cell);
+          inners.push(inner);
+        }
       }
-    }
 
-    const fade = document.createElement("div");
-    fade.className = "game-home__pattern-fade";
-    pattern.append(fade);
+      const fade = document.createElement("div");
+      fade.className = "game-home__pattern-fade";
+      pattern.append(fade);
 
-    const diagonalCount = rows + cols - 1;
-    const staggerMs =
-      diagonalCount > 1 ? (intervalMs - FLIP_DURATION_MS) / (diagonalCount - 1) : 0;
-    let flipped = false;
+      const diagonalCount = rows + cols - 1;
+      const staggerMs =
+        diagonalCount > 1 ? (intervalMs - FLIP_DURATION_MS) / (diagonalCount - 1) : 0;
+      let flipped = false;
 
-    const runWave = () => {
-      flipped = !flipped;
-      inners.forEach((inner, index) => {
-        const row = Math.floor(index / cols);
-        const col = index % cols;
+      const runWave = () => {
+        flipped = !flipped;
+        inners.forEach((inner, index) => {
+          const row = Math.floor(index / cols);
+          const col = index % cols;
+          window.setTimeout(() => {
+            inner.classList.toggle("is-flipped", flipped);
+          }, (row + col) * staggerMs);
+        });
+      };
+
+      const startFlip = () => {
         window.setTimeout(() => {
-          inner.classList.toggle("is-flipped", flipped);
-        }, (row + col) * staggerMs);
-      });
-    };
+          runWave();
+          window.setInterval(runWave, intervalMs);
+        }, intervalMs);
+      };
 
-    window.setTimeout(() => {
-      runWave();
-      window.setInterval(runWave, intervalMs);
-    }, intervalMs);
+      if (pattern.classList.contains("win-splash__pattern")) {
+        startWinSplashPatternFlip = startFlip;
+        return;
+      }
+
+      startFlip();
+    });
   }
 
   function initGameHomeCardPress() {
@@ -11758,6 +11775,7 @@
       winSplashEl.classList.add("is-open");
       void winSplashEl.offsetWidth;
       winSplashEl.classList.add("is-fading-in");
+      startWinSplashPatternAnimation();
 
       window.setTimeout(resolve, WIN_SPLASH_FADE_MS);
     });
