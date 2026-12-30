@@ -13949,8 +13949,8 @@
   }
 
   const PASS_PLAY_COST = 3;
-  const PASS_START_LEVEL = 118;
-  const PASS_PREVIOUS_LEVEL = 117;
+  const PASS_START_LEVEL = 120;
+  const PASS_PREVIOUS_LEVEL = 119;
   const PASS_HARD_WORD = "ВЕРА";
   const PASS_ORDINARY_WORD = "ВКЛАД";
   const PASS_DEMO_GUESSES = ["СЛОВО", "ПАЛКА", "ВЕТЕР", "ВКЛАД"];
@@ -14028,7 +14028,7 @@
   }
 
   function getPassLevelConfig(level) {
-    if (level === 118) {
+    if (level % 5 === 0) {
       return {
         hard: true,
         label: "Сложный",
