@@ -10,7 +10,7 @@
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <title>5 букв</title>
-    <link rel="stylesheet" href="styles.css?v=433" />
+    <link rel="stylesheet" href="styles.css?v=435" />
   </head>
   <body>
     <div class="viewport-gate" id="viewport-gate">
@@ -154,6 +154,67 @@
               <button
                 class="win-splash__skip"
                 id="win-splash-day-lose-skip"
+                type="button"
+              >
+                Не сейчас
+              </button>
+            </div>
+          </div>
+          <div
+            class="win-splash__body win-splash__body--day-lose win-splash__body--pass-lose"
+            id="win-splash-body-pass-lose"
+            hidden
+          >
+            <div class="win-splash__day-lose-nav">
+              <button class="energy-badge" type="button" tabindex="-1">
+                <img
+                  class="energy-badge__icon"
+                  src="assets/Лого энергии для бейджа.png"
+                  alt=""
+                  width="16"
+                  height="16"
+                />
+                <span class="energy-badge__value" id="win-splash-pass-lose-energy-value"
+                  >17</span
+                >
+              </button>
+            </div>
+            <div class="win-splash__main">
+              <div class="win-splash__image-area">
+                <img
+                  class="win-splash__image"
+                  src="assets/day-lose-splash.png"
+                  alt=""
+                  width="260"
+                  height="200"
+                />
+              </div>
+              <div class="win-splash__copy">
+                <h2 class="win-splash__title">Не отгадали слово</h2>
+                <p class="win-splash__subtitle">
+                  Ничего страшного, с этим словом<br />не справилось 30% игроков
+                </p>
+              </div>
+            </div>
+            <div class="win-splash__actions">
+              <button
+                class="win-splash__day-lose-cta"
+                id="win-splash-pass-lose-retry"
+                type="button"
+              >
+                <span>Повторить попытку за 3</span>
+                <img
+                  class="day-page__cta-icon"
+                  src="assets/Энергия.png"
+                  width="24"
+                  height="24"
+                  alt=""
+                  draggable="false"
+                />
+              </button>
+              <button
+                class="win-splash__skip"
+                id="win-splash-pass-lose-skip"
                 type="button"
               >
                 Не сейчас
@@ -639,7 +700,7 @@
                   <span class="game-home-mode__title">Цепочка<br />слов</span>
                   <span class="game-home-mode__pill">Скоро</span>
                 </button>
-                <button class="game-home-card game-home-mode game-home-mode--pass" type="button">
+                <button class="game-home-card game-home-mode game-home-mode--pass" id="game-home-pass" type="button">
                   <img
                     class="game-home-mode__art"
                     src="assets/home-pass-bg.png"
@@ -647,7 +708,7 @@
                     draggable="false"
                   />
                   <span class="game-home-mode__title">Прохожде<span class="game-home-mode__break"><br /></span>ние</span>
-                  <span class="game-home-mode__pill">118 уровень</span>
+                  <span class="game-home-mode__pill" id="game-home-pass-level">118 уровень</span>
                 </button>
               </div>
             </section>
@@ -1690,6 +1751,77 @@
           </button>
         </section>
 
+        <section class="pass-page" id="pass-page" hidden aria-hidden="true" aria-label="Прохождение">
+          <div class="game-home__pattern pass-page__pattern" aria-hidden="true"></div>
+          <div class="nav-row pass-page__nav">
+            <button class="day-back-btn" id="pass-back-btn" type="button" aria-label="Назад">
+              <img src="assets/day-back.svg" width="12" height="24" alt="" draggable="false" />
+            </button>
+          </div>
+          <div class="pass-page__head">
+            <h1 class="pass-page__title" id="pass-page-title">
+              <span class="pass-page__title-line">118 уровень</span>
+            </h1>
+            <div class="pass-page__subtitle" id="pass-page-subtitle">
+              <span class="pass-page__subtitle-line">
+                <span class="pass-page__difficulty is-hard" id="pass-page-difficulty">Сложный</span>
+                <span class="pass-page__params" id="pass-page-params">4 буквы, 5 попыток</span>
+              </span>
+            </div>
+          </div>
+          <div class="pass-page__stage">
+            <div class="pass-page__hero">
+              <img
+                class="pass-page__hero-image"
+                src="assets/pass-hero.png"
+                alt=""
+                draggable="false"
+              />
+            </div>
+            <div class="pass-page__footer">
+              <button class="pass-page__cta" id="pass-page-cta" type="button">
+                <span class="pass-page__cta-text" id="pass-page-cta-text">Играть за 3</span>
+                <img
+                  class="day-page__cta-icon pass-page__cta-icon"
+                  id="pass-page-cta-icon"
+                  src="assets/Энергия.png"
+                  width="24"
+                  height="24"
+                  alt=""
+                  draggable="false"
+                />
+              </button>
+              <div class="pass-page__history">
+                <div class="pass-page__history-copy">
+                  <h2 class="pass-page__history-title">Прошлый уровень</h2>
+                  <p class="pass-page__history-subtitle" id="pass-page-history-subtitle">Прошли за 4 попытки</p>
+                  <button class="pass-page__more" id="pass-page-more" type="button">Подробнее</button>
+                </div>
+                <div class="pass-page__mini" id="pass-page-mini" aria-hidden="true"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="day-game pass-game" id="pass-game" hidden aria-hidden="true" aria-label="Прохождение">
+          <div class="day-game__nav">
+            <button class="day-back-btn day-game__back" id="pass-game-back" type="button" aria-label="Назад">
+              <img src="assets/day-back.svg" width="12" height="24" alt="" draggable="false" />
+            </button>
+            <div class="day-game__heading">
+              <h1 class="day-game__title">Прохождение</h1>
+              <p class="day-game__date" id="pass-game-level">Уровень 118</p>
+            </div>
+          </div>
+          <div class="grid-area day-game__grid-area" id="pass-game-grid-area">
+            <div class="grid" id="pass-game-grid" role="grid" aria-label="Игровое поле"></div>
+          </div>
+          <div class="keyboard day-game__keyboard" id="pass-game-keyboard" role="group" aria-label="Клавиатура"></div>
+          <button class="day-game__check is-disabled" id="pass-game-check" type="button" disabled>
+            Проверить
+          </button>
+        </section>
+
         <div class="tooltip" id="tooltip" role="status" aria-live="polite"></div>
       </div>
 
@@ -2512,6 +2644,6 @@
       </div>
     </div>
 
-    <script src="app.js?v=389"></script>
+    <script src="app.js?v=392"></script>
   </body>
 </html>

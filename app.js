@@ -129,6 +129,18 @@
   const winSplashDayLoseSkipEl = document.getElementById(
     "win-splash-day-lose-skip"
   );
+  const winSplashBodyPassLoseEl = document.getElementById(
+    "win-splash-body-pass-lose"
+  );
+  const winSplashPassLoseEnergyValueEl = document.getElementById(
+    "win-splash-pass-lose-energy-value"
+  );
+  const winSplashPassLoseRetryEl = document.getElementById(
+    "win-splash-pass-lose-retry"
+  );
+  const winSplashPassLoseSkipEl = document.getElementById(
+    "win-splash-pass-lose-skip"
+  );
   const winSplashBodyThematicEl = document.getElementById(
     "win-splash-body-thematic"
   );
@@ -8643,10 +8655,14 @@
   const dayHistorySheetTitleEl = document.getElementById("day-history-sheet-title");
   const dayHistorySheetSubtitleEl = document.getElementById("day-history-sheet-subtitle");
   const dayHistorySheetGridEl = document.getElementById("day-history-sheet-grid");
+  const dayHistorySheetGridAreaEl = document.getElementById(
+    "day-history-sheet-grid-area"
+  );
   const dayHistorySheetLearnEl = document.getElementById("day-history-sheet-learn");
   const dayHistorySheetShareEl = document.getElementById("day-history-sheet-share");
   let dayHistorySheetMonthId = DAY_PAGE_CURRENT_MONTH;
   let dayHistorySheetDay = DAY_PAGE_TODAY;
+  let historySheetKind = "day";
   const DAY_HISTORY_DEMO_GUESSES = ["СЛОВО", "ПАЛКА", "ВЕТЕР", "ВКЛАД"];
   const dayGameEl = document.getElementById("day-game");
   const dayGameGridEl = document.getElementById("day-game-grid");
@@ -8995,6 +9011,9 @@
     const trackRect = track.getBoundingClientRect();
     if (trackRect.width <= 0) return 0;
 
+    const layoutWidth = track.offsetWidth || trackRect.width;
+    const scale = layoutWidth > 0 ? trackRect.width / layoutWidth : 1;
+
     const marks = steps.map((step) => {
       const rect = step.getBoundingClientRect();
       return {
@@ -9032,7 +9051,7 @@
       }
     }
 
-    return Math.max(0, Math.min(trackRect.width, fillRight - trackRect.left));
+    return Math.max(0, Math.min(layoutWidth, (fillRight - trackRect.left) / (scale || 1)));
   }
 
   function updateDayProgressEl(progressEl, guessed, max) {
@@ -9713,19 +9732,21 @@
     return subtitles[attempts] ?? "Не смогли отгадать";
   }
 
-  function renderDayHistorySheetGrid(history) {
+  function renderDayHistorySheetGrid(history, rows, cols) {
     if (!dayHistorySheetGridEl) return;
 
+    const gridRows = rows || ROWS;
+    const gridCols = cols || COLS;
     dayHistorySheetGridEl.innerHTML = "";
     const submitted = history?.submitted || [];
 
-    for (let row = 0; row < ROWS; row += 1) {
+    for (let row = 0; row < gridRows; row += 1) {
       const rowEl = document.createElement("div");
       rowEl.className = "grid-row";
       rowEl.dataset.row = String(row);
       const item = submitted[row];
 
-      for (let col = 0; col < COLS; col += 1) {
+      for (let col = 0; col < gridCols; col += 1) {
         const cell = document.createElement("div");
         cell.className = "cell";
         cell.dataset.row = String(row);
@@ -9755,7 +9776,26 @@
     }
   }
 
+  function resetDayHistorySheetGridSize() {
+    dayHistorySheetEl?.classList.remove("is-pass-history");
+    if (dayHistorySheetGridAreaEl) {
+      dayHistorySheetGridAreaEl.style.width = "";
+      dayHistorySheetGridAreaEl.style.height = "";
+    }
+    if (dayHistorySheetGridEl) {
+      dayHistorySheetGridEl.style.width = "";
+      dayHistorySheetGridEl.style.height = "";
+      dayHistorySheetGridEl.style.removeProperty("--cell-width");
+      dayHistorySheetGridEl.style.removeProperty("--cell-height");
+    }
+  }
+
   function updateDayHistorySheetContent() {
+    if (historySheetKind === "pass") {
+      updatePassHistorySheetContent();
+      return;
+    }
+    resetDayHistorySheetGridSize();
     const history = getDayWordHistory(dayHistorySheetMonthId, dayHistorySheetDay);
     const isThematicWord = isDayPageThematicGuessed(
       dayHistorySheetDay,
@@ -9803,6 +9843,7 @@
       return;
     }
 
+    historySheetKind = "day";
     dayHistorySheetMonthId = monthId;
     dayHistorySheetDay = day;
     updateDayHistorySheetContent();
@@ -11566,7 +11607,7 @@
 
   function positionWinSplash() {
     if (!winSplashEl) return;
-    if (dayWordResultSplashActive) {
+    if (dayWordResultSplashActive || passResultSplashActive) {
       winSplashEl.style.setProperty("--win-splash-top", "0px");
       winSplashEl.classList.add("is-day-word-result");
       return;
@@ -11595,6 +11636,7 @@
       "win-splash--win",
       "win-splash--lose",
       "win-splash--day-lose",
+      "win-splash--pass-lose",
       "win-splash--thematic",
       "win-splash--notify",
       "win-splash--tasks",
@@ -11614,6 +11656,7 @@
     winSplashEl.classList.toggle("win-splash--win", mode === "win");
     winSplashEl.classList.toggle("win-splash--lose", mode === "lose");
     winSplashEl.classList.toggle("win-splash--day-lose", mode === "day-lose");
+    winSplashEl.classList.toggle("win-splash--pass-lose", mode === "pass-lose");
     winSplashEl.classList.toggle("win-splash--thematic", mode === "thematic");
     winSplashEl.classList.toggle("win-splash--notify", mode === "notify");
     winSplashEl.classList.toggle("win-splash--tasks", mode === "tasks");
@@ -11622,6 +11665,7 @@
     if (winSplashBodyWinEl) winSplashBodyWinEl.hidden = mode !== "win";
     if (winSplashBodyLoseEl) winSplashBodyLoseEl.hidden = mode !== "lose";
     if (winSplashBodyDayLoseEl) winSplashBodyDayLoseEl.hidden = mode !== "day-lose";
+    if (winSplashBodyPassLoseEl) winSplashBodyPassLoseEl.hidden = mode !== "pass-lose";
     if (winSplashBodyThematicEl) {
       winSplashBodyThematicEl.hidden = mode !== "thematic";
     }
@@ -12456,6 +12500,7 @@
   }
 
   function willShowSecondarySplash() {
+    if (passResultSplashActive) return false;
     if (dayWordResultSplashActive) {
       return (
         isThematicWordEnabled() ||
@@ -12471,7 +12516,7 @@
   }
 
   function willShowTasksProgressSplash() {
-    if (dayWordResultSplashActive) return false;
+    if (passResultSplashActive || dayWordResultSplashActive) return false;
     return isTasksProgressSplashEnabled();
   }
 
@@ -13088,6 +13133,10 @@
       }
     }
 
+    if (passResultSplashActive) {
+      hidePassGameNow();
+    }
+
     const dayChestFlyPromise = dayChestRewardFlyPromise;
     dayChestRewardFlyPromise = null;
 
@@ -13109,6 +13158,15 @@
       dayChestKeepClosedMark = null;
       updateDayProgressBars();
       await finishDayProgressAfterSplash();
+      return;
+    }
+
+    if (passResultSplashActive) {
+      await waitMs(
+        WIN_SPLASH_FADE_MS -
+          Math.round(WIN_SPLASH_FADE_MS * WIN_SPLASH_RESULT_AT)
+      );
+      if (passResultWon) animatePassHeading();
       return;
     }
 
@@ -13178,9 +13236,10 @@
         return;
       }
 
-      const normalWordPromise = dayWordResultSplashActive
-        ? null
-        : playNormalWordAnimation();
+      const normalWordPromise =
+        dayWordResultSplashActive || passResultSplashActive
+          ? null
+          : playNormalWordAnimation();
 
       requestAnimationFrame(() => {
         winSplashEl.classList.add("is-content-in");
@@ -13889,6 +13948,1351 @@
     }
   }
 
+  const PASS_PLAY_COST = 3;
+  const PASS_START_LEVEL = 118;
+  const PASS_PREVIOUS_LEVEL = 117;
+  const PASS_HARD_WORD = "ВЕРА";
+  const PASS_ORDINARY_WORD = "ВКЛАД";
+  const PASS_DEMO_GUESSES = ["СЛОВО", "ПАЛКА", "ВЕТЕР", "ВКЛАД"];
+  const passPageEl = document.getElementById("pass-page");
+  const passBackBtnEl = document.getElementById("pass-back-btn");
+  const passPageTitleEl = document.getElementById("pass-page-title");
+  const passPageSubtitleEl = document.getElementById("pass-page-subtitle");
+  const passPageCtaEl = document.getElementById("pass-page-cta");
+  const passPageCtaTextEl = document.getElementById("pass-page-cta-text");
+  const passPageHistorySubtitleEl = document.getElementById(
+    "pass-page-history-subtitle"
+  );
+  const passPageMoreEl = document.getElementById("pass-page-more");
+  const passPageMiniEl = document.getElementById("pass-page-mini");
+  const passPageHistoryEl = document.querySelector(".pass-page__history");
+  const gameHomePassEl = document.getElementById("game-home-pass");
+  const gameHomePassLevelEl = document.getElementById("game-home-pass-level");
+  const passGameEl = document.getElementById("pass-game");
+  const passGameGridEl = document.getElementById("pass-game-grid");
+  const passGameGridAreaEl = document.getElementById("pass-game-grid-area");
+  const passGameKbEl = document.getElementById("pass-game-keyboard");
+  const passGameCheckEl = document.getElementById("pass-game-check");
+  const passGameBackEl = document.getElementById("pass-game-back");
+  const passGameLevelEl = document.getElementById("pass-game-level");
+  let passPageCloseTimer = 0;
+  let passPageTitleTimer = 0;
+  let passPageSubtitleTimer = 0;
+  let passLevel = PASS_START_LEVEL;
+  let passPaid = false;
+  let passSnapshot = null;
+  let passHistory = null;
+  let passResultSplashActive = false;
+  let passResultWon = false;
+  let passGameCloseTimer = 0;
+  let passGameBoardFlipTimers = [];
+  let passGameBoardFlipWaitTimer = 0;
+  let passGameBoardFlipping = false;
+  let passGameClosePending = false;
+  let passGameCurRow = 0;
+  let passGameCurCol = 0;
+  let passGameOver = false;
+  let passGameAnimating = false;
+  let passRows = 5;
+  let passCols = 4;
+  let passAnswer = PASS_HARD_WORD;
+  let passGameBoard = Array.from({ length: passRows }, () =>
+    Array(passCols).fill("")
+  );
+  const passGameSubmitted = [];
+  const passGameKeyStates = {};
+  let passGridBuiltRows = 0;
+  let passGridBuiltCols = 0;
+
+  function evaluateGuessAgainst(guess, answer) {
+    const answerArr = answer.split("");
+    const status = Array(guess.length).fill("absent");
+
+    for (let i = 0; i < guess.length; i += 1) {
+      if (guess[i] === answerArr[i]) {
+        status[i] = "correct";
+        answerArr[i] = null;
+      }
+    }
+
+    for (let i = 0; i < guess.length; i += 1) {
+      if (status[i] === "correct") continue;
+      const idx = answerArr.indexOf(guess[i]);
+      if (idx !== -1) {
+        status[i] = "present";
+        answerArr[idx] = null;
+      }
+    }
+
+    return status;
+  }
+
+  function getPassLevelConfig(level) {
+    if (level === 118) {
+      return {
+        hard: true,
+        label: "Сложный",
+        word: PASS_HARD_WORD,
+        cols: 4,
+        rows: 5,
+      };
+    }
+    return {
+      hard: false,
+      label: "Обычный",
+      word: PASS_ORDINARY_WORD,
+      cols: 5,
+      rows: 6,
+    };
+  }
+
+  function passLettersPhrase(count) {
+    if (count === 1) return "1 буква";
+    if (count >= 2 && count <= 4) return count + " буквы";
+    return count + " букв";
+  }
+
+  function passAttemptsWord(count) {
+    const mod10 = count % 10;
+    const mod100 = count % 100;
+    if (mod10 === 1 && mod100 !== 11) return "попытку";
+    if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) {
+      return "попытки";
+    }
+    return "попыток";
+  }
+
+  function passParamsText(config) {
+    return (
+      passLettersPhrase(config.cols) +
+      ", " +
+      config.rows +
+      " " +
+      passAttemptsWord(config.rows)
+    );
+  }
+
+  function getPassHistory() {
+    if (passHistory) return passHistory;
+    return {
+      level: PASS_PREVIOUS_LEVEL,
+      word: PASS_ORDINARY_WORD,
+      rows: 6,
+      cols: 5,
+      submitted: PASS_DEMO_GUESSES.map((guess) => ({
+        guess: guess,
+        status: evaluateGuessAgainst(guess, PASS_ORDINARY_WORD),
+      })),
+    };
+  }
+
+  function getEnergyBalance() {
+    return Number.parseInt(energyBadgeValueEl?.textContent || "0", 10) || 0;
+  }
+
+  function setEnergyBalance(value) {
+    const text = String(Math.max(0, value));
+    if (energyBadgeValueEl) energyBadgeValueEl.textContent = text;
+    if (winSplashPassLoseEnergyValueEl) {
+      winSplashPassLoseEnergyValueEl.textContent = text;
+    }
+  }
+
+  function spendPassEnergy() {
+    const current = getEnergyBalance();
+    if (current < PASS_PLAY_COST) return false;
+    setEnergyBalance(current - PASS_PLAY_COST);
+    return true;
+  }
+
+  function updateHomePassLevel() {
+    if (gameHomePassLevelEl) {
+      gameHomePassLevelEl.textContent = passLevel + " уровень";
+    }
+  }
+
+  function fillPassSubtitleLine(line, config) {
+    if (!line) return;
+    const difficulty = line.querySelector(".pass-page__difficulty");
+    const params = line.querySelector(".pass-page__params");
+    if (difficulty) {
+      difficulty.textContent = config.label;
+      difficulty.classList.toggle("is-hard", config.hard);
+    }
+    if (params) params.textContent = passParamsText(config);
+  }
+
+  function createPassSubtitleLine(config) {
+    const line = document.createElement("span");
+    line.className = "pass-page__subtitle-line";
+    const difficulty = document.createElement("span");
+    difficulty.className = "pass-page__difficulty";
+    const params = document.createElement("span");
+    params.className = "pass-page__params";
+    line.append(difficulty, params);
+    fillPassSubtitleLine(line, config);
+    return line;
+  }
+
+  function setPassPageTitle(text, animate) {
+    if (!passPageTitleEl) return;
+    const current = passPageTitleEl.querySelector(
+      ".pass-page__title-line:not(.is-leaving)"
+    );
+    const currentText = current?.textContent || "";
+
+    window.clearTimeout(passPageTitleTimer);
+    passPageTitleEl
+      .querySelectorAll(".pass-page__title-line.is-leaving")
+      .forEach((line) => line.remove());
+
+    if (!animate || !current || text === currentText) {
+      if (current) {
+        current.classList.remove("is-entering", "is-in", "is-leaving");
+        current.style.transition = "none";
+        current.style.transform = "";
+        current.textContent = text;
+        void current.offsetWidth;
+        current.style.transition = "";
+      }
+      return;
+    }
+
+    const leaving = current;
+    leaving.classList.remove("is-entering", "is-in");
+    leaving.classList.add("is-leaving");
+
+    const entering = document.createElement("span");
+    entering.className = "pass-page__title-line is-entering";
+    entering.textContent = text;
+    passPageTitleEl.appendChild(entering);
+    void entering.offsetWidth;
+    entering.classList.add("is-in");
+
+    passPageTitleTimer = window.setTimeout(() => {
+      leaving.remove();
+      entering.classList.remove("is-entering", "is-in");
+    }, 300);
+  }
+
+  function setPassPageSubtitle(config, animate) {
+    if (!passPageSubtitleEl) return;
+    const current = passPageSubtitleEl.querySelector(
+      ".pass-page__subtitle-line:not(.is-leaving)"
+    );
+    const nextText = config.label + "|" + passParamsText(config);
+    const currentText = current
+      ? (current.querySelector(".pass-page__difficulty")?.textContent || "") +
+        "|" +
+        (current.querySelector(".pass-page__params")?.textContent || "")
+      : "";
+
+    window.clearTimeout(passPageSubtitleTimer);
+    passPageSubtitleEl
+      .querySelectorAll(".pass-page__subtitle-line.is-leaving")
+      .forEach((line) => line.remove());
+
+    if (!animate || !current || nextText === currentText) {
+      if (current) {
+        current.classList.remove("is-entering", "is-in", "is-leaving");
+        current.style.transition = "none";
+        current.style.transform = "";
+        fillPassSubtitleLine(current, config);
+        void current.offsetWidth;
+        current.style.transition = "";
+      }
+      return;
+    }
+
+    const leaving = current;
+    leaving.classList.remove("is-entering", "is-in");
+    leaving.classList.add("is-leaving");
+
+    const entering = createPassSubtitleLine(config);
+    entering.classList.add("is-entering");
+    passPageSubtitleEl.appendChild(entering);
+    void entering.offsetWidth;
+    entering.classList.add("is-in");
+
+    passPageSubtitleTimer = window.setTimeout(() => {
+      leaving.remove();
+      entering.classList.remove("is-entering", "is-in");
+    }, 300);
+  }
+
+  function animatePassHeading() {
+    const config = getPassLevelConfig(passLevel);
+    setPassPageTitle(passLevel + " уровень", true);
+    setPassPageSubtitle(config, true);
+  }
+
+  function renderPassCta() {
+    if (!passPageCtaEl || !passPageCtaTextEl) return;
+    const continuing = passPaid;
+    passPageCtaEl.classList.toggle("is-continue", continuing);
+    passPageCtaTextEl.textContent = continuing
+      ? "Продолжить игру"
+      : "Играть за 3";
+  }
+
+  function renderPassHistory() {
+    const history = getPassHistory();
+    if (passPageHistorySubtitleEl) {
+      const attempts = history.submitted.length;
+      passPageHistorySubtitleEl.textContent =
+        "Прошли за " + attempts + " " + passAttemptsWord(attempts);
+    }
+    layoutPassMini();
+  }
+
+  function layoutPassMini() {
+    if (!passPageMiniEl || !passPageEl || passPageEl.hidden) return;
+    const history = getPassHistory();
+    const rows = history.rows;
+    const cols = history.cols;
+    const height = passPageMiniEl.clientHeight || 104;
+    if (height <= 0) return;
+
+    const gap = 2;
+    const cell = (height - (rows - 1) * gap) / rows;
+    const width = cols * cell + (cols - 1) * gap;
+    passPageMiniEl.style.width = width + "px";
+    passPageHistoryEl?.style.setProperty("--pass-mini-width", width + "px");
+    passPageMiniEl.innerHTML = "";
+
+    for (let row = 0; row < rows; row += 1) {
+      const rowEl = document.createElement("div");
+      rowEl.className = "pass-page__mini-row";
+      const item = history.submitted[row];
+      for (let col = 0; col < cols; col += 1) {
+        const cellEl = document.createElement("span");
+        cellEl.className = "pass-page__mini-cell";
+        cellEl.style.width = cell + "px";
+        cellEl.style.height = cell + "px";
+        if (item) {
+          const status = item.status[col] || "absent";
+          cellEl.classList.add("is-" + status);
+        }
+        rowEl.appendChild(cellEl);
+      }
+      passPageMiniEl.appendChild(rowEl);
+    }
+  }
+
+  function renderPassPage(animateHeading) {
+    const config = getPassLevelConfig(passLevel);
+    setPassPageTitle(passLevel + " уровень", Boolean(animateHeading));
+    setPassPageSubtitle(config, Boolean(animateHeading));
+    renderPassHistory();
+    renderPassCta();
+    updateHomePassLevel();
+  }
+
+  function getPassHistorySheetSubtitle(history) {
+    const attempts = history?.submitted?.length || 0;
+    const lastGuess = history?.submitted?.[attempts - 1]?.guess || "";
+    if (lastGuess !== history.word) return "Не смогли отгадать";
+    const subtitles = {
+      1: "Отгадали с 1 попытки",
+      2: "Отгадали со 2 попытки",
+      3: "Отгадали с 3 попытки",
+      4: "Отгадали с 4 попытки",
+      5: "Отгадали с 5 попытки",
+      6: "Отгадали с 6 попытки",
+    };
+    return subtitles[attempts] ?? "Не смогли отгадать";
+  }
+
+  function updatePassHistorySheetContent() {
+    const history = getPassHistory();
+    dayHistorySheetEl?.classList.add("is-pass-history");
+    if (dayHistorySheetTitleEl) {
+      dayHistorySheetTitleEl.textContent = history.word.toUpperCase();
+    }
+    if (dayHistorySheetSubtitleEl) {
+      dayHistorySheetSubtitleEl.textContent =
+        getPassHistorySheetSubtitle(history);
+    }
+    if (dayHistorySheetLearnEl) dayHistorySheetLearnEl.hidden = true;
+
+    const cell = 40;
+    const gap = 3;
+    const width = history.cols * cell + (history.cols - 1) * gap;
+    const height = history.rows * cell + (history.rows - 1) * gap;
+    if (dayHistorySheetGridAreaEl) {
+      dayHistorySheetGridAreaEl.style.width = width + "px";
+      dayHistorySheetGridAreaEl.style.height = height + "px";
+    }
+    if (dayHistorySheetGridEl) {
+      dayHistorySheetGridEl.style.width = width + "px";
+      dayHistorySheetGridEl.style.height = height + "px";
+      dayHistorySheetGridEl.style.setProperty("--cell-width", cell + "px");
+      dayHistorySheetGridEl.style.setProperty("--cell-height", cell + "px");
+    }
+    renderDayHistorySheetGrid(history, history.rows, history.cols);
+  }
+
+  function openPassHistorySheet() {
+    if (
+      !dayHistorySheetEl ||
+      !dayHistorySheetBackdropEl ||
+      !dayHistorySheetPanelEl ||
+      isDayHistorySheetOpen()
+    ) {
+      return;
+    }
+
+    historySheetKind = "pass";
+    updateDayHistorySheetContent();
+
+    dayHistorySheetEl.hidden = false;
+    dayHistorySheetBackdropEl.hidden = false;
+    dayHistorySheetEl.classList.remove("is-closing");
+    dayHistorySheetBackdropEl.classList.remove("is-closing");
+    dayHistorySheetPanelEl.classList.remove("is-dragging");
+    dayHistorySheetPanelEl.style.transform = "";
+    dayHistorySheetEl.setAttribute("aria-hidden", "false");
+    dayHistorySheetBackdropEl.setAttribute("aria-hidden", "false");
+    setAppSheetChrome(true);
+
+    requestAnimationFrame(() => {
+      dayHistorySheetEl.classList.add("is-open");
+      dayHistorySheetBackdropEl.classList.add("is-visible");
+    });
+  }
+
+  function finishPassPageClose() {
+    if (!passPageEl) return;
+    passPageEl.classList.remove("is-open", "is-closing");
+    passPageEl.hidden = true;
+    passPageEl.setAttribute("aria-hidden", "true");
+    document.querySelector(".app")?.classList.remove("is-pass-page-open");
+  }
+
+  function openPassPage() {
+    if (!passPageEl || passPageEl.classList.contains("is-open")) return;
+
+    window.clearTimeout(passPageCloseTimer);
+    renderPassPage(false);
+    passPageEl.hidden = false;
+    passPageEl.classList.remove("is-closing");
+    passPageEl.setAttribute("aria-hidden", "false");
+    document.querySelector(".app")?.classList.add("is-pass-page-open");
+
+    requestAnimationFrame(() => {
+      passPageEl.classList.add("is-open");
+      layoutPassMini();
+    });
+  }
+
+  function closePassPage() {
+    if (
+      !passPageEl ||
+      (!passPageEl.classList.contains("is-open") &&
+        !passPageEl.classList.contains("is-closing"))
+    ) {
+      return;
+    }
+
+    closeDayHistorySheet({ animateClose: false });
+    passPageEl.classList.add("is-closing");
+    passPageEl.classList.remove("is-open");
+    window.clearTimeout(passPageCloseTimer);
+    passPageCloseTimer = window.setTimeout(finishPassPageClose, DAY_PAGE_CLOSE_MS);
+  }
+
+  function handlePassPageCtaClick() {
+    if (passPaid) {
+      openPassGame();
+      return;
+    }
+    if (!spendPassEnergy()) return;
+    passPaid = true;
+    passSnapshot = null;
+    renderPassCta();
+    openPassGame();
+  }
+
+  function passGameGetRowEl(row) {
+    return (
+      passGameGridEl?.querySelector('.grid-row[data-row="' + row + '"]') ?? null
+    );
+  }
+
+  function passGameGetCell(row, col) {
+    return passGameGetRowEl(row)?.children[col] ?? null;
+  }
+
+  function buildPassGameGrid() {
+    if (!passGameGridEl) return;
+    passGameGridEl.innerHTML = "";
+    for (let r = 0; r < passRows; r += 1) {
+      const rowEl = document.createElement("div");
+      rowEl.className = "grid-row";
+      rowEl.dataset.row = String(r);
+      for (let c = 0; c < passCols; c += 1) {
+        const cell = document.createElement("div");
+        cell.className = "cell";
+        cell.dataset.row = String(r);
+        cell.dataset.col = String(c);
+        cell.innerHTML =
+          '<div class="cell-board-flip"><div class="cell-board-face cell-board-face--from"></div><div class="cell-board-face cell-board-face--to"><div class="cell-inner"><div class="cell-front"></div><div class="cell-back"></div></div></div></div>';
+        rowEl.appendChild(cell);
+      }
+      passGameGridEl.appendChild(rowEl);
+    }
+    passGridBuiltRows = passRows;
+    passGridBuiltCols = passCols;
+  }
+
+  function buildPassGameKeyboard() {
+    if (!passGameKbEl || passGameKbEl.children.length > 0) return;
+    const rows = ["ЙЦУКЕНГШЩЗХ", "ФЫВАПРОЛДЖЭ", "ЯЧСМИТЬЪБЮ"];
+    rows.forEach((row, index) => {
+      const rowEl = document.createElement("div");
+      rowEl.className = "kb-row";
+      for (const ch of row) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "key";
+        btn.textContent = ch;
+        btn.dataset.key = ch;
+        btn.addEventListener("click", () => passGameOnKey(ch));
+        rowEl.appendChild(btn);
+      }
+      if (index === 2) {
+        const backspace = document.createElement("button");
+        backspace.type = "button";
+        backspace.className = "key key--action key--backspace is-disabled";
+        backspace.dataset.key = "⌫";
+        backspace.innerHTML =
+          '<img src="' +
+          ACTION_ICONS.backspace +
+          '" alt="" width="24" height="24" />';
+        backspace.addEventListener("click", () => passGameOnKey("⌫"));
+        rowEl.appendChild(backspace);
+      }
+      passGameKbEl.appendChild(rowEl);
+    });
+  }
+
+  function layoutPassGame() {
+    if (!passGameEl || passGameEl.hidden || !passGameGridAreaEl) return;
+    const gap =
+      parseFloat(
+        getComputedStyle(document.documentElement).getPropertyValue("--grid-gap")
+      ) || 6;
+    const availW = passGameGridAreaEl.clientWidth;
+    const availH = passGameGridAreaEl.clientHeight;
+    if (availW <= 0 || availH <= 0) return;
+
+    let cellW = (availW - (passCols - 1) * gap) / passCols;
+    let cellH = (availH - (passRows - 1) * gap) / passRows;
+    if (cellW > cellH * 1.2) cellW = cellH * 1.2;
+    if (cellH > cellW * 1.1) cellH = cellW * 1.1;
+    if (cellW > cellH * 1.2) cellW = cellH * 1.2;
+    cellW = Math.floor(cellW);
+    cellH = Math.floor(cellH);
+    passGameGridAreaEl.style.setProperty("--cell-width", cellW + "px");
+    passGameGridAreaEl.style.setProperty("--cell-height", cellH + "px");
+  }
+
+  function updatePassGameActionKeys() {
+    const backspaceKey = passGameKbEl?.querySelector(".key--backspace");
+    const canCheck =
+      passGameCurCol >= passCols &&
+      !passGameOver &&
+      !passGameAnimating &&
+      !passGameBoardFlipping;
+    const canDelete =
+      passGameCurCol > 0 &&
+      !passGameOver &&
+      !passGameAnimating &&
+      !passGameBoardFlipping;
+
+    if (passGameCheckEl) {
+      passGameCheckEl.disabled = !canCheck;
+      passGameCheckEl.classList.toggle("is-enabled", canCheck);
+      passGameCheckEl.classList.toggle("is-disabled", !canCheck);
+    }
+    if (backspaceKey) {
+      backspaceKey.classList.toggle("is-enabled", canDelete);
+      backspaceKey.classList.toggle("is-disabled", !canDelete);
+    }
+  }
+
+  function updatePassGameKeyboardKey(letter, state) {
+    const key = passGameKbEl?.querySelector('[data-key="' + letter + '"]');
+    if (!key || key.classList.contains("key--action")) return;
+    const rank = { absent: 0, present: 1, correct: 2 };
+    const current = key.classList.contains("correct")
+      ? "correct"
+      : key.classList.contains("present")
+        ? "present"
+        : key.classList.contains("absent")
+          ? "absent"
+          : null;
+    if (!current || rank[state] > rank[current]) {
+      key.classList.remove("absent", "present", "correct");
+      key.classList.add(state);
+      passGameKeyStates[letter] = state;
+    }
+  }
+
+  function resetPassGameKeyboard() {
+    Object.keys(passGameKeyStates).forEach((letter) => {
+      delete passGameKeyStates[letter];
+    });
+    passGameKbEl?.querySelectorAll(".key").forEach((key) => {
+      if (!key.classList.contains("key--action")) {
+        key.classList.remove("absent", "present", "correct");
+      }
+    });
+  }
+
+  function resetPassGameBoard() {
+    passGameCurRow = 0;
+    passGameCurCol = 0;
+    passGameOver = false;
+    passGameAnimating = false;
+    passGameBoard = Array.from({ length: passRows }, () =>
+      Array(passCols).fill("")
+    );
+    passGameSubmitted.length = 0;
+    resetPassGameKeyboard();
+
+    for (let row = 0; row < passRows; row += 1) {
+      for (let col = 0; col < passCols; col += 1) {
+        const cell = passGameGetCell(row, col);
+        if (!cell) continue;
+        cell.classList.remove("filled", "error", "win-scale");
+        cell.style.removeProperty("--win-col");
+        const front = cell.querySelector(".cell-front");
+        const back = cell.querySelector(".cell-back");
+        const inner = cell.querySelector(".cell-inner");
+        if (front) front.textContent = "";
+        if (back) {
+          back.textContent = "";
+          back.className = "cell-back";
+        }
+        inner?.classList.remove("flipped");
+      }
+    }
+    updatePassGameActionKeys();
+  }
+
+  function savePassGameSnapshot() {
+    if (passGameOver) {
+      passSnapshot = null;
+      return;
+    }
+    passSnapshot = {
+      board: passGameBoard.map((row) => row.slice()),
+      curRow: passGameCurRow,
+      curCol: passGameCurCol,
+      submitted: passGameSubmitted.map((item) => ({
+        guess: item.guess,
+        status: item.status.slice(),
+      })),
+      keyStates: { ...passGameKeyStates },
+      rows: passRows,
+      cols: passCols,
+    };
+    passPaid = true;
+  }
+
+  function restorePassGameSnapshot() {
+    resetPassGameBoard();
+    if (!passSnapshot) return;
+    passGameBoard = passSnapshot.board.map((row) => row.slice());
+    passGameCurRow = passSnapshot.curRow;
+    passGameCurCol = passSnapshot.curCol;
+    passGameSubmitted.length = 0;
+
+    passSnapshot.submitted.forEach((item, row) => {
+      passGameSubmitted.push({ guess: item.guess, status: item.status.slice() });
+      for (let col = 0; col < passCols; col += 1) {
+        const cell = passGameGetCell(row, col);
+        const front = cell?.querySelector(".cell-front");
+        const back = cell?.querySelector(".cell-back");
+        const inner = cell?.querySelector(".cell-inner");
+        if (front) front.textContent = item.guess[col];
+        if (back) {
+          back.textContent = item.guess[col];
+          back.className = "cell-back " + item.status[col];
+        }
+        inner?.classList.add("flipped");
+        cell?.classList.add("filled");
+      }
+    });
+
+    Object.keys(passSnapshot.keyStates).forEach((letter) => {
+      const state = passSnapshot.keyStates[letter];
+      const key = passGameKbEl?.querySelector('[data-key="' + letter + '"]');
+      if (!key || !state) return;
+      key.classList.remove("absent", "present", "correct");
+      key.classList.add(state);
+      passGameKeyStates[letter] = state;
+    });
+
+    for (let col = 0; col < passGameCurCol; col += 1) {
+      const letter = passGameBoard[passGameCurRow][col];
+      const cell = passGameGetCell(passGameCurRow, col);
+      const front = cell?.querySelector(".cell-front");
+      if (front) front.textContent = letter;
+      if (letter) cell?.classList.add("filled");
+    }
+    updatePassGameActionKeys();
+  }
+
+  function shakePassGameRow(row) {
+    const rowEl = passGameGetRowEl(row);
+    if (!rowEl) return;
+    rowEl.classList.remove("shake");
+    void rowEl.offsetWidth;
+    rowEl.classList.add("shake");
+    rowEl.addEventListener(
+      "animationend",
+      () => rowEl.classList.remove("shake"),
+      { once: true }
+    );
+  }
+
+  function revealPassGameRow(row) {
+    const guess = passGameBoard[row].join("");
+    const status = evaluateGuessAgainst(guess, passAnswer);
+    passGameAnimating = true;
+    updatePassGameActionKeys();
+
+    return new Promise((resolve) => {
+      let completed = 0;
+      status.forEach((state, col) => {
+        const cell = passGameGetCell(row, col);
+        if (!cell) return;
+        const back = cell.querySelector(".cell-back");
+        const inner = cell.querySelector(".cell-inner");
+        if (back) {
+          back.textContent = guess[col];
+          back.className = "cell-back " + state;
+        }
+        window.setTimeout(() => {
+          inner?.classList.add("flipped");
+          window.setTimeout(() => {
+            completed += 1;
+            if (completed === passCols) {
+              for (let c = 0; c < passCols; c += 1) {
+                updatePassGameKeyboardKey(guess[c], status[c]);
+              }
+              window.setTimeout(() => {
+                passGameAnimating = false;
+                updatePassGameActionKeys();
+                resolve({ won: guess === passAnswer, status: status });
+              }, 120);
+            }
+          }, FLIP_DURATION_MS);
+        }, col * FLIP_STAGGER_MS);
+      });
+    });
+  }
+
+  function playPassGameWinScale(row) {
+    return new Promise((resolve) => {
+      passGameAnimating = true;
+      updatePassGameActionKeys();
+      for (let col = 0; col < passCols; col += 1) {
+        const cell = passGameGetCell(row, col);
+        if (!cell) continue;
+        cell.style.setProperty("--win-col", String(col));
+        cell.classList.add("win-scale");
+      }
+      const totalMs = (passCols - 1) * 100 + 1000;
+      window.setTimeout(() => {
+        passGameGridEl?.querySelectorAll(".cell.win-scale").forEach((cell) => {
+          cell.classList.remove("win-scale");
+        });
+        passGameAnimating = false;
+        updatePassGameActionKeys();
+        resolve();
+      }, totalMs);
+    });
+  }
+
+  function capturePassGameHistory() {
+    const config = getPassLevelConfig(passLevel);
+    return {
+      level: passLevel,
+      word: passAnswer,
+      rows: config.rows,
+      cols: config.cols,
+      submitted: passGameSubmitted.map((item) => ({
+        guess: item.guess,
+        status: item.status.slice(),
+      })),
+    };
+  }
+
+  async function submitPassGameRow() {
+    if (
+      passGameCurCol < passCols ||
+      passGameOver ||
+      passGameAnimating ||
+      passGameBoardFlipping
+    ) {
+      return;
+    }
+
+    const guess = passGameBoard[passGameCurRow].join("");
+    if (passGameSubmitted.some((item) => item.guess === guess)) {
+      shakePassGameRow(passGameCurRow);
+      for (let c = 0; c < passCols; c += 1) {
+        passGameGetCell(passGameCurRow, c)?.classList.add("error");
+      }
+      window.setTimeout(() => {
+        for (let c = 0; c < passCols; c += 1) {
+          passGameGetCell(passGameCurRow, c)?.classList.remove("error");
+        }
+      }, 600);
+      return;
+    }
+
+    const result = await revealPassGameRow(passGameCurRow);
+    passGameSubmitted.push({ guess: guess, status: result.status });
+
+    if (result.won) {
+      passGameOver = true;
+      passSnapshot = null;
+      passPaid = false;
+      passHistory = capturePassGameHistory();
+      passLevel += 1;
+      lastResultAttempts = passGameCurRow + 1;
+      renderPassHistory();
+      renderPassCta();
+      updateHomePassLevel();
+      await playPassGameWinScale(passGameCurRow);
+      await playPassResultSplash(true);
+      return;
+    }
+
+    passGameCurRow += 1;
+    passGameCurCol = 0;
+
+    if (passGameCurRow >= passRows) {
+      passGameOver = true;
+      passSnapshot = null;
+      passPaid = false;
+      lastResultAttempts = null;
+      updatePassGameActionKeys();
+      await playPassResultSplash(false);
+      return;
+    }
+
+    updatePassGameActionKeys();
+  }
+
+  function clearPassGameBoardFlipTimers() {
+    passGameBoardFlipTimers.forEach((timer) => window.clearTimeout(timer));
+    passGameBoardFlipTimers = [];
+    window.clearTimeout(passGameBoardFlipWaitTimer);
+    passGameBoardFlipWaitTimer = 0;
+  }
+
+  function passGameSnapshotHasEnteredLetters(snapshot) {
+    if (!snapshot) return false;
+    if (snapshot.submitted.length > 0) return true;
+    return snapshot.board.some((row) => row.some(Boolean));
+  }
+
+  function preparePassGameOpenFromEmpty() {
+    if (!passGameGridEl) return;
+    passGameGridEl.classList.add("is-open-from-empty", "is-board-face-flat");
+  }
+
+  function freezePassGameCellTransitions() {
+    if (!passGameGridEl) return;
+    passGameGridEl.classList.add("is-cell-transition-frozen");
+    void passGameGridEl.offsetWidth;
+  }
+
+  function unfreezePassGameCellTransitions() {
+    if (!passGameGridEl) return;
+    void passGameGridEl.offsetWidth;
+    passGameGridEl.classList.remove("is-cell-transition-frozen");
+  }
+
+  function clearPassGameOpenFromEmpty() {
+    if (!passGameGridEl) return;
+    freezePassGameCellTransitions();
+    passGameGridEl.classList.remove("is-open-from-empty", "is-board-face-flat");
+    unfreezePassGameCellTransitions();
+  }
+
+  function setPassGameBoardRevealed(revealed, instant) {
+    if (!passGameGridEl) return;
+    if (instant) passGameGridEl.classList.add("is-board-flip-instant");
+    for (let row = 0; row < passRows; row += 1) {
+      for (let col = 0; col < passCols; col += 1) {
+        passGameGetCell(row, col)
+          ?.querySelector(".cell-board-flip")
+          ?.classList.toggle("is-revealed", revealed);
+      }
+    }
+    if (instant) {
+      void passGameGridEl.offsetWidth;
+      passGameGridEl.classList.remove("is-board-flip-instant");
+    }
+  }
+
+  function playPassGameBoardFlip(toRevealed) {
+    clearPassGameBoardFlipTimers();
+    const diagonalCount = passRows + passCols - 1;
+    passGameBoardFlipping = true;
+    updatePassGameActionKeys();
+
+    for (let step = 0; step < diagonalCount; step += 1) {
+      const diagonal = toRevealed ? step : diagonalCount - 1 - step;
+      const timer = window.setTimeout(() => {
+        for (let row = 0; row < passRows; row += 1) {
+          const col = diagonal - row;
+          if (col < 0 || col >= passCols) continue;
+          passGameGetCell(row, col)
+            ?.querySelector(".cell-board-flip")
+            ?.classList.toggle("is-revealed", toRevealed);
+        }
+      }, step * DAY_GAME_BOARD_FLIP_STAGGER_MS);
+      passGameBoardFlipTimers.push(timer);
+    }
+
+    const totalMs =
+      (diagonalCount - 1) * DAY_GAME_BOARD_FLIP_STAGGER_MS +
+      DAY_GAME_BOARD_FLIP_MS;
+    return new Promise((resolve) => {
+      passGameBoardFlipWaitTimer = window.setTimeout(() => {
+        passGameBoardFlipWaitTimer = 0;
+        passGameBoardFlipping = false;
+        if (toRevealed) clearPassGameOpenFromEmpty();
+        updatePassGameActionKeys();
+        resolve();
+      }, totalMs);
+    });
+  }
+
+  async function playPassGameRetryClearFlip() {
+    if (!passGameGridEl) return;
+
+    passGameGridEl.classList.add("is-retry-clear", "is-board-face-flat");
+    resetPassGameKeyboard();
+    clearPassGameBoardFlipTimers();
+
+    const diagonalCount = passRows + passCols - 1;
+    passGameBoardFlipping = true;
+    updatePassGameActionKeys();
+
+    for (let step = 0; step < diagonalCount; step += 1) {
+      const timer = window.setTimeout(() => {
+        for (let row = 0; row < passRows; row += 1) {
+          const col = step - row;
+          if (col < 0 || col >= passCols) continue;
+          passGameGetCell(row, col)
+            ?.querySelector(".cell-board-flip")
+            ?.classList.remove("is-revealed");
+        }
+      }, step * DAY_GAME_BOARD_FLIP_STAGGER_MS);
+      passGameBoardFlipTimers.push(timer);
+    }
+
+    const totalMs =
+      (diagonalCount - 1) * DAY_GAME_BOARD_FLIP_STAGGER_MS +
+      DAY_GAME_BOARD_FLIP_MS;
+    await new Promise((resolve) => {
+      passGameBoardFlipWaitTimer = window.setTimeout(() => {
+        passGameBoardFlipWaitTimer = 0;
+        resolve();
+      }, totalMs);
+    });
+
+    freezePassGameCellTransitions();
+    resetPassGameBoard();
+    setPassGameBoardRevealed(true, true);
+    passGameGridEl.classList.remove("is-retry-clear", "is-board-face-flat");
+    unfreezePassGameCellTransitions();
+    passGameBoardFlipping = false;
+    updatePassGameActionKeys();
+  }
+
+  function passGameOnKey(ch) {
+    if (
+      !passGameEl ||
+      passGameEl.hidden ||
+      !passGameEl.classList.contains("is-open")
+    ) {
+      return;
+    }
+    if (
+      passGameOver ||
+      passGameAnimating ||
+      passGameBoardFlipping ||
+      passGameCurRow >= passRows
+    ) {
+      return;
+    }
+
+    triggerHaptic(HAPTIC_KEY_MS);
+
+    if (ch === "⌫") {
+      if (passGameCurCol > 0) {
+        passGameCurCol -= 1;
+        passGameBoard[passGameCurRow][passGameCurCol] = "";
+        const cell = passGameGetCell(passGameCurRow, passGameCurCol);
+        const front = cell?.querySelector(".cell-front");
+        if (front) front.textContent = "";
+        cell?.classList.remove("filled", "error");
+      }
+      updatePassGameActionKeys();
+      return;
+    }
+
+    if (ch === "✓") {
+      void submitPassGameRow();
+      return;
+    }
+
+    if (passGameCurCol < passCols && /^[А-ЯЁ]$/.test(ch)) {
+      passGameBoard[passGameCurRow][passGameCurCol] = ch;
+      const cell = passGameGetCell(passGameCurRow, passGameCurCol);
+      const front = cell?.querySelector(".cell-front");
+      if (front) front.textContent = ch;
+      cell?.classList.add("filled");
+      cell?.classList.remove("error");
+      passGameCurCol += 1;
+      updatePassGameActionKeys();
+    }
+  }
+
+  async function playPassResultSplash(won) {
+    commitProfileSettingsIfNeeded();
+    passResultSplashActive = true;
+    passResultWon = won;
+    passGameAnimating = true;
+    updatePassGameActionKeys();
+
+    if (won && winSplashImageEl) {
+      winSplashImageEl.src = "assets/day-win-splash.png";
+      winSplashImageEl.width = 260;
+      winSplashImageEl.height = 200;
+    }
+
+    let retried = false;
+    try {
+      if (won) await playWinSplashAnimation();
+      else retried = await playPassLoseSplashAnimation();
+      await waitMs(Math.round(WIN_SPLASH_FADE_MS * (1 - WIN_SPLASH_RESULT_AT)));
+    } finally {
+      passResultSplashActive = false;
+      passResultWon = false;
+      passGameAnimating = false;
+      isAnimating = false;
+      if (winSplashImageEl) {
+        winSplashImageEl.src = "assets/Verh.png";
+        winSplashImageEl.width = 260;
+        winSplashImageEl.height = 200;
+      }
+      if (winSplashEl) {
+        winSplashEl.classList.remove("is-day-word-result");
+        winSplashEl.style.removeProperty("--win-splash-top");
+      }
+    }
+
+    if (retried) return;
+    hidePassGameNow();
+  }
+
+  function hidePassGameNow() {
+    if (!passGameEl) return;
+    window.clearTimeout(passGameCloseTimer);
+    clearPassGameBoardFlipTimers();
+    passGameBoardFlipping = false;
+    passGameClosePending = false;
+    passGameEl.classList.remove("is-open", "is-closing");
+    document.querySelector(".app")?.classList.remove("is-pass-game-open");
+    finishPassGameClose();
+  }
+
+  function finishPassGameClose() {
+    if (!passGameEl) return;
+    clearPassGameBoardFlipTimers();
+    passGameBoardFlipping = false;
+    passGameClosePending = false;
+    setPassGameBoardRevealed(false, true);
+    clearPassGameOpenFromEmpty();
+    passGameEl.classList.remove("is-open", "is-closing");
+    passGameEl.hidden = true;
+    passGameEl.setAttribute("aria-hidden", "true");
+    renderPassCta();
+    renderPassHistory();
+  }
+
+  function applyPassLevelToGame() {
+    const config = getPassLevelConfig(passLevel);
+    passRows = config.rows;
+    passCols = config.cols;
+    passAnswer = config.word;
+    if (passGridBuiltRows !== passRows || passGridBuiltCols !== passCols) {
+      buildPassGameGrid();
+    }
+    if (passGameLevelEl) {
+      passGameLevelEl.textContent = "Уровень " + passLevel;
+    }
+  }
+
+  function openPassGame() {
+    if (!passGameEl || passGameEl.classList.contains("is-open")) return;
+
+    window.clearTimeout(passGameCloseTimer);
+    passGameClosePending = false;
+    applyPassLevelToGame();
+
+    if (passSnapshot) restorePassGameSnapshot();
+    else resetPassGameBoard();
+
+    if (passGameSnapshotHasEnteredLetters(passSnapshot)) {
+      preparePassGameOpenFromEmpty();
+    } else {
+      clearPassGameOpenFromEmpty();
+    }
+
+    setPassGameBoardRevealed(false, true);
+    passGameEl.hidden = false;
+    passGameEl.classList.remove("is-closing");
+    passGameEl.setAttribute("aria-hidden", "false");
+    document.querySelector(".app")?.classList.add("is-pass-game-open");
+    layoutPassGame();
+
+    requestAnimationFrame(() => {
+      passGameEl.classList.add("is-open");
+      layoutPassGame();
+      void playPassGameBoardFlip(true);
+    });
+  }
+
+  function closePassGame() {
+    if (
+      !passGameEl ||
+      (!passGameEl.classList.contains("is-open") &&
+        !passGameEl.classList.contains("is-closing"))
+    ) {
+      return;
+    }
+    if (passGameAnimating || passGameClosePending) return;
+
+    savePassGameSnapshot();
+    window.clearTimeout(passGameCloseTimer);
+    passGameClosePending = true;
+    clearPassGameOpenFromEmpty();
+    void playPassGameBoardFlip(false);
+    passGameEl.classList.add("is-closing");
+    passGameEl.classList.remove("is-open");
+    document.querySelector(".app")?.classList.remove("is-pass-game-open");
+    const boardFlipMs =
+      (passRows + passCols - 2) * DAY_GAME_BOARD_FLIP_STAGGER_MS +
+      DAY_GAME_BOARD_FLIP_MS;
+    passGameCloseTimer = window.setTimeout(
+      finishPassGameClose,
+      Math.max(DAY_PAGE_CLOSE_MS, boardFlipMs)
+    );
+  }
+
+  async function closePassLoseSplashForRetry() {
+    if (!winSplashEl) return;
+    if (
+      winSplashEl.classList.contains("is-content-in") &&
+      !winSplashEl.classList.contains("is-content-out")
+    ) {
+      winSplashEl.classList.add("is-content-out");
+      await waitMs(getSplashContentOutWaitMs(false));
+    }
+    void fadeWinSplashOut();
+    await waitMs(WIN_SPLASH_FADE_MS);
+    await waitMs(DAY_GAME_RETRY_CLEAR_DELAY_MS);
+    await playPassGameRetryClearFlip();
+  }
+
+  async function playPassLoseSplashAnimation() {
+    if (!winSplashEl) return false;
+
+    let retried = false;
+    const choiceGate = createSkipGate();
+    const onRetry = () => {
+      if (!spendPassEnergy()) return;
+      retried = true;
+      passPaid = true;
+      passGameOver = false;
+      choiceGate.trigger();
+    };
+    const onSkip = () => choiceGate.trigger();
+    const detach = () => {
+      winSplashPassLoseRetryEl?.removeEventListener("click", onRetry);
+      winSplashPassLoseSkipEl?.removeEventListener("click", onSkip);
+    };
+
+    isAnimating = true;
+    updateActionKeys();
+
+    resetWinSplashClasses();
+    positionWinSplash();
+    setWinSplashMode("pass-lose");
+    setEnergyBalance(getEnergyBalance());
+    winSplashEl.hidden = false;
+    winSplashEl.setAttribute("aria-hidden", "false");
+
+    winSplashPassLoseRetryEl?.addEventListener("click", onRetry);
+    winSplashPassLoseSkipEl?.addEventListener("click", onSkip);
+
+    const raceChoice = async (ms) => {
+      const result = await Promise.race([
+        waitMs(ms).then(() => "done"),
+        choiceGate.promise,
+      ]);
+      return result === "skip";
+    };
+
+    try {
+      const fadeInPromise = fadeWinSplashIn();
+      if (
+        (await Promise.race([
+          fadeInPromise.then(() => "done"),
+          choiceGate.promise,
+        ])) === "skip"
+      ) {
+        detach();
+        if (retried) {
+          await closePassLoseSplashForRetry();
+          return true;
+        }
+        await finishSplashTowardResult(null);
+        return false;
+      }
+
+      if (await raceChoice(WIN_SPLASH_CONTENT_DELAY_MS)) {
+        detach();
+        if (retried) {
+          await closePassLoseSplashForRetry();
+          return true;
+        }
+        await finishSplashTowardResult(null);
+        return false;
+      }
+
+      requestAnimationFrame(() => {
+        winSplashEl.classList.add("is-content-in");
+      });
+
+      const titleAtMs = Math.round(WIN_SPLASH_CONTENT_MS * WIN_SPLASH_TITLE_AT);
+
+      if (await raceChoice(titleAtMs)) {
+        detach();
+        if (retried) {
+          await closePassLoseSplashForRetry();
+          return true;
+        }
+        await finishSplashTowardResult(null);
+        return false;
+      }
+
+      winSplashEl.classList.add("is-title-in");
+
+      if (await raceChoice(WIN_SPLASH_TITLE_MS)) {
+        detach();
+        if (retried) {
+          await closePassLoseSplashForRetry();
+          return true;
+        }
+        await finishSplashTowardResult(null);
+        return false;
+      }
+
+      await choiceGate.promise;
+      detach();
+
+      if (retried) {
+        await closePassLoseSplashForRetry();
+        return true;
+      }
+
+      winSplashEl.classList.add("is-content-out");
+      await waitMs(getSplashContentOutWaitMs(willShowFollowUpSplash()));
+      await finishSplashTowardResult(null, {
+        contentAlreadyOut: true,
+      });
+      return false;
+    } finally {
+      detach();
+    }
+  }
+
+  function initPassMode() {
+    if (!passPageEl || !passGameEl) return;
+
+    buildPassGameKeyboard();
+    updateHomePassLevel();
+    renderPassCta();
+
+    gameHomePassEl?.addEventListener("click", () => {
+      openPassPage();
+    });
+    passBackBtnEl?.addEventListener("click", () => {
+      closePassPage();
+    });
+    passPageMoreEl?.addEventListener("click", () => {
+      openPassHistorySheet();
+    });
+
+    passPageCtaEl?.addEventListener("pointerdown", (event) => {
+      if (event.button != null && event.button !== 0) return;
+      passPageCtaEl.classList.add("is-pressed");
+    });
+    const clearCtaPressed = () => {
+      passPageCtaEl?.classList.remove("is-pressed");
+    };
+    passPageCtaEl?.addEventListener("pointerup", clearCtaPressed);
+    passPageCtaEl?.addEventListener("pointercancel", clearCtaPressed);
+    passPageCtaEl?.addEventListener("pointerleave", clearCtaPressed);
+    passPageCtaEl?.addEventListener("click", handlePassPageCtaClick);
+
+    passPageMoreEl?.addEventListener("pointerdown", (event) => {
+      if (event.button != null && event.button !== 0) return;
+      passPageMoreEl.classList.add("is-pressed");
+    });
+    const clearMorePressed = () => {
+      passPageMoreEl?.classList.remove("is-pressed");
+    };
+    passPageMoreEl?.addEventListener("pointerup", clearMorePressed);
+    passPageMoreEl?.addEventListener("pointercancel", clearMorePressed);
+    passPageMoreEl?.addEventListener("pointerleave", clearMorePressed);
+
+    passGameBackEl?.addEventListener("click", () => {
+      closePassGame();
+    });
+    passGameCheckEl?.addEventListener("pointerdown", (event) => {
+      if (event.button != null && event.button !== 0) return;
+      if (passGameCheckEl.disabled) return;
+      passGameCheckEl.classList.add("is-pressed");
+    });
+    const clearCheckPressed = () => {
+      passGameCheckEl?.classList.remove("is-pressed");
+    };
+    passGameCheckEl?.addEventListener("pointerup", clearCheckPressed);
+    passGameCheckEl?.addEventListener("pointercancel", clearCheckPressed);
+    passGameCheckEl?.addEventListener("pointerleave", clearCheckPressed);
+    passGameCheckEl?.addEventListener("click", () => {
+      passGameOnKey("✓");
+    });
+
+    window.addEventListener("resize", () => {
+      layoutPassGame();
+      layoutPassMini();
+    });
+  }
+
   document.addEventListener("keydown", (event) => {
     if (event.ctrlKey || event.metaKey || event.altKey) return;
 
@@ -13897,6 +15301,13 @@
       if (key === "ENTER") onboardingOnKey("✓");
       else if (key === "BACKSPACE") onboardingOnKey("⌫");
       else if (/^[А-ЯЁ]$/.test(key)) onboardingOnKey(key);
+      return;
+    }
+
+    if (passGameEl && !passGameEl.hidden && passGameEl.classList.contains("is-open")) {
+      if (key === "ENTER") passGameOnKey("✓");
+      else if (key === "BACKSPACE") passGameOnKey("⌫");
+      else if (/^[А-ЯЁ]$/.test(key)) passGameOnKey(key);
       return;
     }
 
@@ -13993,6 +15404,7 @@
   initGameHomeCardPress();
   initDayPage();
   initDayGame();
+  initPassMode();
   updateDayProgressBars();
   updateHomeDaySubtitle();
   window.clearInterval(homeDaySubtitleTimer);
